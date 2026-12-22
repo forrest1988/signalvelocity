@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.3.0.dev0 (unreleased, local branch `dev/v0.3-easy-cli`)
+## 0.3.0.dev0 (unreleased, development branch `dev/v0.3-easy-cli`)
 
 ### Added
 - One-command interface: `signalvelocity -a A.bw -b B.bw -r chr:start-end`. Reads bigWig

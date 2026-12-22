@@ -16,8 +16,11 @@ difference between them.
 
 ## Quick start
 
+> This branch is the development version (0.3). The published version, v0.2.x, is on
+> [`main`](https://github.com/forrest1988/signalvelocity/tree/main).
+
 ```bash
-git clone https://github.com/forrest1988/signalvelocity.git
+git clone -b dev/v0.3-easy-cli https://github.com/forrest1988/signalvelocity.git
 cd signalvelocity
 conda env create -f environment_minimal.yaml
 conda activate signalvelocity
