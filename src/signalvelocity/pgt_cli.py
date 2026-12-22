@@ -59,7 +59,8 @@ def _option(block, key):
 def _is_signal(block):
     ft = _option(block, "file_type")
     if ft:
-        return ft.lower() in ("bigwig", "bedgraph", "signal_velocity")
+        return ft.lower() in ("bigwig", "bedgraph", "signal_velocity",
+                              "signal_velocity_pair")
     f = _option(block, "file")
     return bool(f) and f.lower().endswith(SIGNAL_ENDINGS)
 
@@ -94,17 +95,31 @@ def velocity_section(a):
     la, lb = a.labels or (_default_label(a.track_a), _default_label(a.track_b))
     opts = [("file", os.path.abspath(a.track_a)), ("second_file", os.path.abspath(a.track_b)),
             ("file_type", "signal_velocity"), ("title", a.title or f"{lb} vs {la}"),
-            ("height", f"{a.height:g}"), ("label_a", la), ("label_b", lb),
-            ("number_of_bins", a.bins), ("bin_size", a.bin_size), ("layers", a.layers),
+            ("height", f"{a.height:g}"), ("label_a", la), ("label_b", lb)]
+    return _section("signal velocity", opts + _grid_options(a))
+
+
+def _grid_options(a):
+    return [("number_of_bins", a.bins), ("bin_size", a.bin_size), ("layers", a.layers),
             ("max_value", a.max), ("kernel", "v0.2.0" if a.legacy else None)]
+
+
+def _section(name, opts):
     lines = [f"{k} = {v}" for k, v in opts if v is not None]
-    return "\n".join(["[signal velocity]"] + lines) + "\n\n[spacer]\nheight = 0.3\n\n"
+    return "\n".join([f"[{name}]"] + lines) + "\n\n[spacer]\nheight = 0.3\n\n"
 
 
-def new_ini(a):
-    """Velocity track, both signals overlaid on one scale, genes and coordinates."""
-    la, lb = a.labels or (_default_label(a.track_a), _default_label(a.track_b))
-    text = velocity_section(a)
+def pair_section(a, la, lb):
+    """Both signals in the bins of the arrows; the grid options repeat the velocity track's."""
+    return _section("signals in the same bins", [
+        ("file", os.path.abspath(a.track_a)), ("second_file", os.path.abspath(a.track_b)),
+        ("file_type", "signal_velocity_pair"), ("title", f"{la} (grey), {lb} (black)"),
+        ("height", 2), ("label_a", la), ("label_b", lb)] + _grid_options(a))
+
+
+def full_resolution_sections(a, la, lb):
+    """Both signals as ordinary overlaid pyGenomeTracks tracks (~700 points)."""
+    text = ""
     for i, (path, color, lab) in enumerate(((a.track_a, STYLE["track_a"], la),
                                             (a.track_b, STYLE["track_b"], lb))):
         text += (f"[signal {lab}]\nfile = {os.path.abspath(path)}\n"
@@ -114,7 +129,14 @@ def new_ini(a):
                  + (f"max_value = {a.track_max:g}\n" if a.track_max else "")
                  + ("nans_to_zeros = true\n" if _is_bw(path) else "")
                  + ("overlay_previous = share-y\n" if i else "") + "\n")
-    text += "[spacer]\nheight = 0.3\n\n"
+    return text + "[spacer]\nheight = 0.3\n\n"
+
+
+def new_ini(a):
+    """Velocity track, both signals (by default in the same bins), genes and coordinates."""
+    la, lb = a.labels or (_default_label(a.track_a), _default_label(a.track_b))
+    text = velocity_section(a)
+    text += (full_resolution_sections if a.full_resolution else pair_section)(a, la, lb)
     if a.genes:
         gtf = ".gtf" in a.genes.lower()
         text += (f"[genes]\nfile = {os.path.abspath(a.genes)}\ntitle =\nheight = 1.2\n"
@@ -150,14 +172,19 @@ def ini_main(argv):
     p.add_argument("-l", "--layers", type=int)
     p.add_argument("--max", type=float, help="signal value at the top layer")
     p.add_argument("--legacy", action="store_true", help="exact v0.2.0 behaviour")
-    p.add_argument("--region", help="region(s) you will plot, for a new INI: gives both signal "
-                                    "tracks one y scale and copies the genes there to a small "
-                                    "file (pyGenomeTracks needs minutes for a whole-genome GTF)")
+    p.add_argument("--full-resolution", action="store_true",
+                   help="new INI: draw both signals as ordinary bigWig tracks (~700 points, "
+                        "shows single-base spikes) instead of in the bins of the arrows")
+    p.add_argument("--region", help="region(s) you will plot, for a new INI: copies the genes "
+                                    "there to a small file (pyGenomeTracks needs minutes for a "
+                                    "whole-genome GTF); one y scale with --full-resolution")
     a = p.parse_args(argv)
     for f in (a.track_a, a.track_b, a.genes, a.base):
         if f and not os.path.isfile(f):
             p.error(f"file not found: {f}")
     if a.base:
+        if a.full_resolution:
+            p.error("--full-resolution applies to a new INI; the --base INI keeps its own tracks")
         if a.genes:
             p.error("--genes applies to a new INI; the --base INI keeps its own annotation")
         with open(a.base) as fh:
@@ -166,7 +193,7 @@ def ini_main(argv):
                               base_dir=os.path.dirname(os.path.abspath(a.base)))
     else:
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-        a.track_max = _shared_max(a) if a.region else None
+        a.track_max = _shared_max(a) if a.region and a.full_resolution else None
         if a.region and a.genes:
             a.genes = _local_genes(a)
         text = new_ini(a)

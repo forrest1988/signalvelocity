@@ -78,6 +78,33 @@ def test_region_is_not_widened_and_relative_paths_work(bws, tmp_path):
     assert q[0].axes.get_xlim() == REG[1:]
 
 
+def test_pair_track_shows_the_bins_and_axis_of_the_arrows(tmp_path):
+    """Sparse single-base spikes (PRO-seq like): missing bases must count as 0."""
+    rng = np.random.default_rng(1)
+    paths = []
+    for name in "ab":
+        pos = np.sort(rng.choice(np.arange(18_000, 26_000), 900, replace=False))
+        p = tmp_path / f"{name}.bw"
+        bw = pyBigWig.open(str(p), "w")
+        bw.addHeader([("chr1", 60_000)])
+        bw.addEntries(["chr1"] * pos.size, pos.tolist(), ends=(pos + 1).tolist(),
+                      values=rng.gamma(1, 4, pos.size).tolist())
+        bw.close()
+        paths.append(str(p))
+    # 4,000 bp in 70 bp bins: the bins reach past the region on both sides
+    ini = section(*paths).replace("number_of_bins = 80", "bin_size = 70").replace("[x-axis]\n", "")
+    pair = ini.replace("[sv]", "[pair]").replace("= signal_velocity", "= signal_velocity_pair")
+    fig, (q,) = render(ini + pair, tmp_path)
+    ax, = [x for x in fig.axes if x is not q.axes and len(x.lines) == 2 and x.get_xlim() == REG[1:]]
+    plan, sig, _, _ = compute(Track(paths[0]), Track(paths[1]), Region(*REG),
+                              Settings(bin_size=70, layers=5))
+    d = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
+    for line, v in zip(ax.lines, (sig.binned_a[d], sig.binned_b[d])):
+        np.testing.assert_allclose(line.get_ydata()[:-1], v)
+        np.testing.assert_allclose(line.get_xdata()[:-1], plan.bin_starts())
+    assert ax.get_ylim() == q.axes.get_ylim()
+
+
 def test_empty_region_keeps_the_figure(tmp_path):
     p = tmp_path / "z.bw"
     bw = pyBigWig.open(str(p), "w")
@@ -132,6 +159,12 @@ def test_command_end_to_end(bws, tmp_path):
     cmd = [sys.executable, "-m", "signalvelocity.pgt_cli"]
     subprocess.run(cmd + ["ini", "-a", bws[0], "-b", bws[1], "--genes", str(gtf),
                           "--region", "chr1:20,000-24,000", "-o", str(ini)], check=True, env=env)
+    assert "signal_velocity_pair" in ini.read_text() and "= bigwig" not in ini.read_text()
+    full = tmp_path / "o" / "full.ini"
+    subprocess.run(cmd + ["ini", "-a", bws[0], "-b", bws[1], "--region", "chr1:20,000-24,000",
+                          "--full-resolution", "-o", str(full)], check=True, env=env)
+    assert "signal_velocity_pair" not in full.read_text()
+    assert full.read_text().count("= bigwig") == 2 and full.read_text().count("max_value") == 2
     local = (tmp_path / "o" / "t.genes.gtf").read_text()
     assert '"IN"' in local and '"OUT"' not in local
     subprocess.run(cmd + ["--tracks", str(ini), "--region", "chr1:20000-24000",

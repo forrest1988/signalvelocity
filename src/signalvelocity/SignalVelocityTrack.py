@@ -101,17 +101,41 @@ show_data_range = true
                         max_value=p["max_value"], legacy=p["kernel"] == "v0.2.0",
                         envelope=p["envelope"], smooth=p["smooth"])
 
-    def plot(self, ax, chrom_region, start_region, end_region):
+    def compute_region(self, chrom, start, end):
+        """(plan, sig, field) for the plotted region, or None if there is nothing to draw."""
         p = self.properties
-        region = Region(chrom_region, int(start_region), int(end_region))
-        s = self.settings()
         self.params = None
+        region = Region(chrom, int(start), int(end))
         try:
-            plan, sig, field, self.params = compute(self.track_a, self.track_b, region, s)
+            plan, sig, field, self.params = compute(self.track_a, self.track_b, region,
+                                                    self.settings())
         except ValueError as err:     # e.g. no signal here: leave the track empty, keep the figure
             self.log.warning(f"*Warning* section {p['section_name']}: no velocity plot "
                              f"drawn: {err}\n")
+            return None
+        return plan, sig, field
+
+    def geometry(self, ax, plan, sig, field):
+        """Panel geometry; its ``y_top`` is the y limit of the velocity track."""
+        env = None
+        if self.properties["envelope"] != "none":
+            env = float(np.maximum(sig.bp_a, sig.bp_b).max())
+        box = ax.get_window_extent()  # pixels; the panel size is set by pyGenomeTracks
+        dpi = ax.figure.dpi
+        # arrow size follows the bins inside the plotted span, as in the stand-alone figure
+        span = plan.n_bins * plan.bin_size / plan.region.length
+        return make_geometry(plan.n_bins, field.layers, field.max_value, env,
+                             axis_width=box.width / dpi * span, velocity_height=box.height / dpi)
+
+    def set_ylim(self, ax, top):
+        ax.set_ylim(*((top, 0) if self.properties["orientation"] == "inverted" else (0, top)))
+
+    def plot(self, ax, chrom_region, start_region, end_region):
+        p = self.properties
+        found = self.compute_region(chrom_region, start_region, end_region)
+        if found is None:
             return
+        plan, sig, field = found
         for note in self.params["notes"]:
             level = self.log.info if "automatically" in note else self.log.warning
             level(f"{p['section_name']}: {note}\n")
@@ -119,16 +143,10 @@ show_data_range = true
                       f"{field.layers} layers of {field.step:.4g}, max {field.max_value:.4g}, "
                       f"B = {self.track_b.label}, A = {self.track_a.label}\n")
 
-        env = float(np.maximum(sig.bp_a, sig.bp_b).max()) if s.envelope != "none" else None
-        box = ax.get_window_extent()  # pixels; the panel size is set by pyGenomeTracks
-        dpi = ax.figure.dpi
-        # arrow size follows the bins inside the plotted span, as in the stand-alone figure
-        span = plan.n_bins * plan.bin_size / region.length
-        geom = make_geometry(plan.n_bins, field.layers, field.max_value, env,
-                             axis_width=box.width / dpi * span, velocity_height=box.height / dpi)
-        ax.set_ylim(*((geom.y_top, 0) if p["orientation"] == "inverted" else (0, geom.y_top)))
+        geom = self.geometry(ax, plan, sig, field)
+        self.set_ylim(ax, geom.y_top)
         xlim = ax.get_xlim()
-        draw_field(ax, field, plan, sig, geom, envelope=s.envelope, grid=p["show_layer_grid"],
+        draw_field(ax, field, plan, sig, geom, envelope=p["envelope"], grid=p["show_layer_grid"],
                    gain=p["color"], loss=p["negative_color"])
         ax.set_xlim(xlim)             # bins may reach slightly past the region; never widen it
         if p["show_legend"]:
@@ -150,3 +168,51 @@ show_data_range = true
             t = getattr(self, name, None)
             if t is not None:
                 t.close()
+
+
+class SignalVelocityPairTrack(SignalVelocityTrack):
+    """Both signals as lines, with exactly the bin values the arrows are computed from.
+
+    A pyGenomeTracks bigwig track with the same number of bins would differ: its bin mean
+    skips bases without data and may use approximate zoom levels, while the arrows count
+    missing bases as 0 (as deepTools does).
+    """
+    TRACK_TYPE = "signal_velocity_pair"
+    OPTIONS_TXT = GenomeTrack.OPTIONS_TXT + f"""
+# Signals of both conditions, averaged in the same bins as a signal_velocity track.
+# Give file, second_file, number_of_bins/bin_size, layers, max_value, envelope, smooth
+# and kernel the same values as in that track: the bins and the y axis are then equal.
+file_type = {TRACK_TYPE}
+#file = A.bw
+#second_file = B.bw
+# line colours of A and B
+color = {STYLE['track_a']}
+second_color = {STYLE['track_b']}
+line_width = 1
+"""
+    DEFAULTS_PROPERTIES = {**SignalVelocityTrack.DEFAULTS_PROPERTIES, "height": 2.0,
+                           "color": STYLE["track_a"], "second_color": STYLE["track_b"],
+                           "line_width": 1.0}
+    STRING_PROPERTIES = SignalVelocityTrack.STRING_PROPERTIES + ["second_color"]
+    FLOAT_PROPERTIES = {**SignalVelocityTrack.FLOAT_PROPERTIES, "line_width": [0, np.inf]}
+
+    def set_properties_defaults(self):
+        super().set_properties_defaults()
+        self.process_color("second_color")
+
+    def plot(self, ax, chrom_region, start_region, end_region):
+        p = self.properties
+        found = self.compute_region(chrom_region, start_region, end_region)
+        if found is None:
+            return
+        plan, sig, field = found
+        disp = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
+        a, b = sig.binned_a[disp], sig.binned_b[disp]
+        edges = plan.disp_start + plan.bin_size * np.arange(plan.n_bins + 1)
+        xlim = ax.get_xlim()
+        for v, c, z in ((a, p["color"], 2), (b, p["second_color"], 2.1)):
+            ax.step(edges, np.append(v, v[-1]), where="post", color=c, lw=p["line_width"], zorder=z)
+        ax.set_xlim(xlim)
+        # y axis of the velocity track, raised only if a user maximum would cut the lines
+        self.set_ylim(ax, max(self.geometry(ax, plan, sig, field).y_top,
+                              1.02 * float(max(a.max(), b.max()))))
