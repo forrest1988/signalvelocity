@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/ · SignalVelocity</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <strong class="brand">SignalVelocity</strong>
+  <select id="regions" aria-label="Region list" hidden></select>
+  <form id="go"><input id="region" aria-label="Region" spellcheck="false" autocomplete="off"></form>
+  <div class="group" role="group" aria-label="Zoom">
+    <button type="button" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+    <button type="button" id="home" title="Back to the original region">Original region</button>
+  </div>
+  <span class="space"></span>
+  <div class="group" role="group" aria-label="Save">
+    <button type="button" id="saveSvg" title="Vector file, editable in Illustrator or Inkscape">Save SVG</button>
+    <button type="button" id="savePng">Save PNG</button>
+  </div>
+</header>
+<main>
+  <aside aria-label="Settings">
+    <section>
+      <h2>Grid</h2>
+      <div class="row"><label for="bins">Bins</label><output id="binsOut"></output><button type="button" class="auto" id="binsAuto">Auto</button>
+        <input type="range" id="bins" min="15" max="200" step="1"></div>
+      <div class="row inline"><label for="binSize">Bin size (bp)</label><input type="number" id="binSize" min="1" step="1"></div>
+      <div class="row"><label for="layers">Layers</label><output id="layersOut"></output><button type="button" class="auto" id="layersAuto">Auto</button>
+        <input type="range" id="layers" min="2" max="20" step="1"></div>
+      <div class="row"><label for="max">Signal at top layer</label><output id="maxOut"></output><button type="button" class="auto" id="maxAuto">Auto</button>
+        <input type="range" id="max" min="-100" max="30" step="1"></div>
+      <div class="row inline"><label for="maxNum">Exact value</label><input type="number" id="maxNum" min="0" step="any"></div>
+    </section>
+    <section>
+      <h2>Look</h2>
+      <div class="row"><label for="arrow">Arrow size</label><output id="arrowOut"></output><input type="range" id="arrow" min="0.5" max="2" step="0.05"></div>
+      <div class="row"><label for="height">Panel height</label><output id="heightOut"></output><input type="range" id="height" min="0.5" max="2" step="0.05"></div>
+      <div class="row inline"><label for="smooth">Signal lines</label><select id="smooth"><option value="bin">Smooth</option><option value="none">Every base</option></select></div>
+      <label class="check"><input type="checkbox" id="envelope"> Shape behind the arrows</label>
+      <label class="check"><input type="checkbox" id="tracks"> Signal panel</label>
+      <label class="check" id="genesRow"><input type="checkbox" id="genes"> Genes</label>
+      <div class="row"><label for="title">Title</label><input type="text" id="title" spellcheck="false"></div>
+    </section>
+    <section>
+      <h2>Calculation</h2>
+      <label class="check"><input type="checkbox" id="legacy"> As in v0.2.0 (published figures)</label>
+    </section>
+    <button type="button" id="reset" class="wide">Reset settings</button>
+  </aside>
+  <div class="content">
+    <div id="stage"><div id="figure"></div><div id="tip" role="status" hidden></div></div>
+    <ul id="notes"></ul>
+    <section class="command">
+      <div class="bar"><h2>Command for this view</h2><button type="button" id="copy">Copy</button></div>
+      <pre id="cmd" tabindex="0"></pre>
+    </section>
+    <p class="help">Drag the plot to move along the genome. Hold Ctrl (or ⌘) and scroll to zoom.</p>
+  </div>
+</main>
+<script>/*ENGINE*/</script>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>/*VIEWER*/</script>
+</body>
+</html>

@@ -35,3 +35,6 @@ Archive = "https://doi.org/10.5281/zenodo.17596297"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+signalvelocity = ["viewer_assets/*"]

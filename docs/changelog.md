@@ -37,6 +37,11 @@ Newest first.
   grey shape (`line_shape = smooth`). `ini --steps` (`line_shape = bins`) gives the exact bin values of
   the arrows, `--full-resolution` ordinary bigWig tracks.
 
+- Interactive viewer: `--viewer` writes one self-contained HTML page with sliders for bins, layers, scale and
+  arrow size, moving and zooming, values on hover, optional genes (`--genes`), SVG/PNG export and the
+  command that reproduces the view. The calculation is ported to JavaScript (`viewer_assets/engine.js`) and
+  tested against the Python code.
+
 ### Changed
 - `--panel-height` is used as given (values outside 0.9-5 in were clipped before).
 

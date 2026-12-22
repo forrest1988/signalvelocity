@@ -113,6 +113,15 @@ def build_parser() -> argparse.ArgumentParser:
                     help="layer counts to compare side by side")
     sw.add_argument("--sweep-bins", type=_int_list, default=None, metavar="60,80,100",
                     help="bin counts to compare (rows of the sheet)")
+
+    vw = p.add_argument_group("interactive viewer (one HTML page instead of the figure)")
+    vw.add_argument("--viewer", action="store_true",
+                    help="write PREFIX.viewer.html: open it in any browser, change bins, layers "
+                         "and scale and see the arrows at once; needs no server or internet. "
+                         "The page contains the signal around the region(s) and the file paths")
+    vw.add_argument("--genes", default=None, metavar="GTF|BED",
+                    help="gene annotation to show in the viewer (for figures with genes see "
+                         "signalvelocity-tracks)")
     p.add_argument("--version", action="version", version=f"signalvelocity {__version__}")
     return p
 
@@ -127,7 +136,12 @@ def main(argv=None):
     from .pipeline import Settings, run, run_sweep
     from .tracks import Track, log, parse_regions
 
-    ns = build_parser().parse_args(argv)
+    parser = build_parser()
+    ns = parser.parse_args(argv)
+    if ns.genes and not ns.viewer:
+        parser.error("--genes is for --viewer; for a figure with genes use signalvelocity-tracks")
+    if ns.viewer and (ns.sweep_layers or ns.sweep_bins):
+        parser.error("choose either --viewer or a parameter sweep")
     labels = ns.labels or (None, None)
     ta = Track(ns.track_a, labels[0])
     tb = Track(ns.track_b, labels[1])
@@ -138,6 +152,11 @@ def main(argv=None):
                  smooth=ns.smooth, fig_width=ns.fig_width, arrow_width=ns.arrow_width,
                  arrow_scale=ns.arrow_scale, velocity_height=ns.panel_height,
                  formats=formats, dpi=ns.dpi, title=ns.title, write_tables=not ns.no_tables)
+    if ns.viewer:
+        status = _viewer(ta, tb, regions, s, ns)
+        ta.close()
+        tb.close()
+        return status
     status = 0
     for reg in regions:
         if ns.out_prefix is None:
@@ -169,6 +188,24 @@ def main(argv=None):
     ta.close()
     tb.close()
     return status
+
+
+def _viewer(ta, tb, regions, s, ns):
+    from .tracks import log
+    from .viewer import write_viewer
+    unused = [f for f, v in (("--arrow-width", ns.arrow_width), ("--arrow-scale", ns.arrow_scale),
+                             ("--panel-height", ns.panel_height)) if v]
+    if unused:
+        log(f"note: the viewer has its own sliders for {', '.join(unused)}; ignored")
+    tag = regions[0].tag if len(regions) == 1 else f"{len(regions)}_regions"
+    prefix = ns.out_prefix or f"{_safe(tb.label)}_vs_{_safe(ta.label)}.{tag}"
+    try:
+        path = write_viewer(ta, tb, regions, f"{prefix}.viewer.html", s, ns.genes)
+    except (ValueError, FileNotFoundError) as e:
+        log(f"ERROR {e}")
+        return 1
+    log(f"viewer ({os.path.getsize(path) / 1e6:.1f} MB) -> {path}")
+    return 0
 
 
 def _safe(text):

@@ -43,6 +43,28 @@ Several regions at once (one figure per BED line; column 4 names the output):
 signalvelocity -a WT.bw -b KO.bw -r loci.bed --labels WT KO -o plots/WT_KO
 ```
 
+## Interactive viewer
+
+To find good settings, write a page instead of a figure and open it in any browser:
+
+```bash
+signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO \
+    --genes gencode.gtf.gz --viewer
+```
+
+![The interactive viewer](docs/img/example_viewer_H3K4me3.png)
+
+- Sliders for bins, layers, signal scale, arrow size and panel height redraw the plot at once.
+- Drag the plot to move along the genome; Ctrl (⌘) + scroll or the buttons to zoom; hover a bin to read its values.
+- **Command for this view** is the `signalvelocity` call that draws the same plot as PDF/PNG with all tables.
+  **Save SVG** and **Save PNG** save what you see (genes included).
+- `KO_vs_WT.<region>.viewer.html` is one self-contained file: no server, installation or internet needed, so it can be
+  copied to a laptop or sent to a collaborator. It contains the signal of the region plus one region length on each
+  side, and the full paths of the two input files.
+- With a BED file, one page holds all regions. `--genes` (GTF or BED, optional) is for the viewer only.
+
+The arrows are calculated in the browser by a port of the Python code; the tests check that both give the same values.
+
 ## Choosing the grid
 
 The plot is a grid of **bins** (columns) × **layers** (rows). Everything is automatic, and
@@ -87,6 +109,7 @@ be reproduced or a choice pinned.
 --legacy                 reproduce v0.2.0 numerics (published figures), see below
 --formats pdf,png,svg    --dpi 300    --fig-width 7.5    --panel-height IN    --title TEXT
 --sweep-layers L1,L2,...  --sweep-bins N1,N2,...
+--viewer                 interactive HTML page instead of the figure; --genes GTF|BED adds genes
 ```
 
 Run `signalvelocity --help` for the full list.
@@ -236,8 +259,10 @@ src/signalvelocity/
   tracks.py     regions, bin plans, bigWig/bedGraph reading
   engine.py     layering and arrow components (vectorised; legacy switch)
   plotting.py   figure layout and style
+  viewer.py     interactive viewer page (viewer_assets/: page, style, engine.js = port of the calculation)
+  genes.py      gene models for the viewer
   core.py       v0.2.0 implementation, kept as the reference
-tests/          engine, track, CLI and pyGenomeTracks tests; v0.2.0 demo inputs and expected outputs
+tests/          engine, track, CLI, pyGenomeTracks and viewer tests (viewer: needs Node.js, else partly skipped); v0.2.0 demo inputs and expected outputs
 docs/           changelog, figures
 ```
 
