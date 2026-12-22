@@ -7,3 +7,8 @@ __pycache__/
 *.egg-info/
 .build/
 dist/
+
+# dev / test artefacts
+.pytest_cache/
+tests/_tmp*
+build/

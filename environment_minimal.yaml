@@ -1,8 +1,12 @@
-name: velocitytrackplot
+name: signalvelocity
 channels:
   - conda-forge
+  - bioconda
 dependencies:
-  - python>=3.10
+  - python>=3.9
   - numpy
   - matplotlib
+  - pybigwig
+  - pytest
+  # deepTools is only needed for the v0.2.0 bedGraph-preparation step (bigwigCompare)
   - deeptools>=3.4.0

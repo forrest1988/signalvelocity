@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signalvelocity"
+version = "0.3.0.dev0"
+description = "Velocity (quiver) plots of the signal change between two genomic tracks"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Wojciech Rosikiewicz" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.21",
+    "matplotlib>=3.5",
+    "pyBigWig>=0.3.18",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+signalvelocity = "signalvelocity.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/forrest1988/signalvelocity"
+Archive = "https://doi.org/10.5281/zenodo.17596297"
+
+[tool.setuptools.packages.find]
+where = ["src"]

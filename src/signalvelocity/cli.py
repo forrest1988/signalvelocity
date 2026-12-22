@@ -1,10 +1,29 @@
-# src/velocityplot/cli.py
-import argparse
-from .core import plotVelocity
+"""Command line interface.
 
-def _build_parser() -> argparse.ArgumentParser:
+v0.3 (one command, bigWig or bedGraph in, flanks handled automatically)::
+
+    signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600
+
+v0.2.0 interface (unchanged; pre-binned bedGraphs, manual flanks)::
+
+    python -m signalvelocity.cli A.bdg B.bdg --binSize 50 --regionsBedFile roi.bed \\
+        --outfilePrefix out [--layers 5 --width 0.017 --scale 6 --yMax 2.5]
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+from . import __version__
+
+LEGACY_FLAGS = ("--regionsBedFile", "--outfilePrefix")
+
+
+# --------------------------------------------------------------------------- v0.2.0
+def _build_legacy_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Create a velocity (quiver) plot from two BDG files."
+        description="Create a velocity (quiver) plot from two BDG files (v0.2.0 interface)."
     )
     p.add_argument("input1", help="BDG file for condition 1")
     p.add_argument("input2", help="BDG file for condition 2")
@@ -17,31 +36,145 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--outfilePrefix", required=True)
     return p
 
-def main(argv=None):
-    """Entry point called as ``python -m velocityplot.cli`` or by the console‑script."""
-    parser = _build_parser()
-    ns = parser.parse_args(argv)
 
-    # Build the filenames exactly the way you did in the notebook
-    input1 = ns.input1
-    input2 = ns.input2
-    binSize = ns.binSize
-    layers = ns.layers
-    width = ns.width
-    scale = ns.scale
-    yMax = ns.yMax
-    outfilePrefix = ns.outfilePrefix
+def legacy_main(argv=None):
+    from .core import plotVelocity
+    ns = _build_legacy_parser().parse_args(argv)
+    plotVelocity(ns.input1, ns.input2, ns.binSize, ns.outfilePrefix, ns.regionsBedFile,
+                 ns.layers, ns.width, ns.scale, ns.yMax)
 
-    plotVelocity(
-        input1, input2,
-        binSize,
-        outfilePrefix,
-        ns.regionsBedFile,
-        layers,
-        width,
-        scale,
-        yMax
+
+# --------------------------------------------------------------------------- v0.3
+def _int_list(text):
+    return [int(x) for x in text.replace(" ", "").split(",") if x]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="signalvelocity",
+        description="Velocity (quiver) plot of the signal change from track A to track B "
+                    "over one genomic region. Bins, hidden flanks, layers and arrow sizes "
+                    "are chosen automatically; every choice can be overridden.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
+    io = p.add_argument_group("input / output")
+    io.add_argument("-a", "--track-a", required=True, metavar="A.bw",
+                    help="reference track (e.g. wild type / control): bigWig or bedGraph")
+    io.add_argument("-b", "--track-b", required=True, metavar="B.bw",
+                    help="comparison track (e.g. knockout / treated); red = more signal in B")
+    io.add_argument("-r", "--region", required=True, metavar="REGION",
+                    help="chr:start-end (commas allowed) or a BED file (one plot per line; "
+                         "column 4 names the output)")
+    io.add_argument("-o", "--out-prefix", default=None,
+                    help="output prefix [default: <labelB>_vs_<labelA>.<region>]")
+    io.add_argument("--labels", nargs=2, metavar=("A", "B"),
+                    help="names of the two tracks [default: file names]")
+    io.add_argument("--formats", default="pdf,png", help="comma-separated: pdf,png,svg")
+    io.add_argument("--dpi", type=int, default=300)
+    io.add_argument("--no-tables", action="store_true",
+                    help="do not write the bins BED, vectors TSV and params JSON")
+
+    grid = p.add_argument_group("grid")
+    g = grid.add_mutually_exclusive_group()
+    g.add_argument("-n", "--bins", type=int, default=None,
+                   help="number of windows (columns) across the region [default: auto, ~80]")
+    g.add_argument("-s", "--bin-size", type=int, default=None,
+                   help="window size in bp [default: auto]")
+    grid.add_argument("-l", "--layers", type=int, default=None,
+                      help="number of signal layers (rows) [default: auto, ~bins/14, 3-10]")
+    grid.add_argument("--max", dest="max_value", type=float, default=None,
+                      help="signal represented by all layers together; fix it to compare "
+                           "several plots on one scale [default: max of both tracks]")
+    grid.add_argument("--legacy", action="store_true",
+                      help="reproduce v0.2.0 numerics (published figures): 1/8 kernel typo, "
+                           "integer-rounded maximum including flanks")
+
+    look = p.add_argument_group("appearance")
+    look.add_argument("--no-tracks", action="store_true",
+                      help="omit the signal-track panel under the velocity field")
+    look.add_argument("--envelope", choices=["fill", "line", "none"], default="fill",
+                      help="fused shape max(A, B) per base behind the arrows")
+    look.add_argument("--smooth", default="bin", metavar="bin|none|BP",
+                      help="sliding mean applied to the tracks before drawing the fused "
+                           "shape and the track lines; 'bin' = one bin wide, so the drawn "
+                           "shape matches what the arrows see; 'none' = raw per-base signal")
+    look.add_argument("--title", default=None)
+    look.add_argument("--fig-width", type=float, default=7.5, help="inches")
+    look.add_argument("--panel-height", type=float, default=None,
+                      help="velocity panel height in inches [default: from bins and layers]")
+    look.add_argument("--arrow-width", type=float, default=None,
+                      help="arrow shaft width in inches [default: from column spacing]")
+    look.add_argument("--arrow-scale", type=float, default=None,
+                      help="vector magnitude per inch of arrow; larger = shorter arrows "
+                           "[default: from column spacing]")
+
+    sw = p.add_argument_group("parameter sweep (contact sheet instead of the figure)")
+    sw.add_argument("--sweep-layers", type=_int_list, default=None, metavar="4,5,6,7",
+                    help="layer counts to compare side by side")
+    sw.add_argument("--sweep-bins", type=_int_list, default=None, metavar="60,80,100",
+                    help="bin counts to compare (rows of the sheet)")
+    p.add_argument("--version", action="version", version=f"signalvelocity {__version__}")
+    return p
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if any(a in LEGACY_FLAGS for a in argv):
+        return legacy_main(argv)
+
+    import matplotlib
+    matplotlib.use("Agg")
+    from .pipeline import Settings, run, run_sweep
+    from .tracks import Track, log, parse_regions
+
+    ns = build_parser().parse_args(argv)
+    labels = ns.labels or (None, None)
+    ta = Track(ns.track_a, labels[0])
+    tb = Track(ns.track_b, labels[1])
+    regions = parse_regions(ns.region)
+    formats = tuple(f.strip().lower() for f in ns.formats.split(",") if f.strip())
+    s = Settings(bins=ns.bins, bin_size=ns.bin_size, layers=ns.layers, max_value=ns.max_value,
+                 legacy=ns.legacy, show_tracks=not ns.no_tracks, envelope=ns.envelope,
+                 smooth=ns.smooth, fig_width=ns.fig_width, arrow_width=ns.arrow_width,
+                 arrow_scale=ns.arrow_scale, velocity_height=ns.panel_height,
+                 formats=formats, dpi=ns.dpi, title=ns.title, write_tables=not ns.no_tables)
+    status = 0
+    for reg in regions:
+        if ns.out_prefix is None:
+            prefix = f"{_safe(tb.label)}_vs_{_safe(ta.label)}.{reg.tag}"
+        elif len(regions) > 1:
+            prefix = f"{ns.out_prefix}.{reg.tag}"
+        else:
+            prefix = ns.out_prefix
+        try:
+            if ns.sweep_layers or ns.sweep_bins:
+                outs = run_sweep(ta, tb, reg, prefix, s,
+                                 ns.sweep_layers or [ns.layers or None],
+                                 ns.sweep_bins or [ns.bins or None])
+                log(f"{reg}: sweep sheet -> {', '.join(outs)}")
+                continue
+            res = run(ta, tb, reg, prefix, s)
+        except ValueError as e:
+            log(f"ERROR {reg}: {e}")
+            status = 1
+            continue
+        pr = res.params
+        log(f"{reg}: {pr['n_bins']} bins x {pr['bin_size']} bp, {pr['layers']} layers"
+            f"{' (auto)' if pr['layers_auto'] else ''}, max {pr['max_value']:.4g} "
+            f"({pr['signal_per_layer']:.3g}/layer); read {pr['fetched_span_with_flanks']} "
+            f"({pr['flank_bins_each_side']} hidden flank bins per side)")
+        for n in pr["notes"]:
+            log(f"  note: {n}")
+        log(f"  -> {', '.join(os.path.basename(o) for o in res.outputs)}")
+    ta.close()
+    tb.close()
+    return status
+
+
+def _safe(text):
+    import re
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", text)
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
