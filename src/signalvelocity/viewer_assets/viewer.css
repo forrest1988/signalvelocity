@@ -30,6 +30,13 @@ output { color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 13px
 .auto[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .check { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .check input { accent-color: var(--accent); margin: 0; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--soft); }
+.switch input { position: absolute; opacity: 0; }
+.switch span { display: block; text-align: center; padding: 5px 0; border-radius: 6px; cursor: pointer; color: var(--ink2); }
+.switch input:checked + span { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(29, 31, 35, .18); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { color: var(--ink2); font-size: 12.5px; line-height: 1.4; margin: 8px 0 0; }
+.row + .hint { margin: -5px 0 12px; }
 .wide { width: 100%; }
 .content { padding: 14px 22px 28px; min-width: 0; max-width: 1240px; }
 #stage { position: relative; }

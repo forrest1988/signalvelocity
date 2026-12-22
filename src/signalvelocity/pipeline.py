@@ -10,6 +10,7 @@ import numpy as np
 
 from . import __version__
 from .engine import KERNEL_REACH, LEGACY_TRIM, VelocityField, compute_field
+from .flow import Flow, auto_reach, compute_flow, flow_flank_bins
 from .plotting import auto_layers, make_geometry, sweep_figure, velocity_figure
 from .tracks import BinPlan, Region, RegionSignal, Track, load_signal, log, make_plan
 
@@ -22,6 +23,11 @@ class Settings:
     layers: int | None = None         # None = auto
     max_value: float | None = None    # None = max of both binned tracks in the region
     legacy: bool = False
+    style: str = "arrows"             # arrows | flow (see flow.py)
+    reach: int | None = None          # flow: bp; None = a tenth of the region
+    line_density: float = 1.0         # flow: lines per default spacing
+    line_weight: float = 1.0          # flow: factor on the line widths
+    min_change: float = 0.04          # flow: weakest change drawn, fraction of the maximum
     show_tracks: bool = True
     envelope: str = "fill"            # fill | line | none
     smooth: str = "bin"               # bin | none | <bp>: sliding mean before display
@@ -43,10 +49,19 @@ class Result:
     signal: RegionSignal
     params: dict
     outputs: list = field(default_factory=list)
+    flow: Flow | None = None
+
 
 
 def compute(track_a: Track, track_b: Track, region: Region, s: Settings):
-    """Plan bins, read signal and compute the velocity field (no plotting)."""
+    """Plan bins, read signal and compute the velocity field (no plotting).
+
+    With ``style = "flow"`` the plan has wider flanks; pass the result to :func:`region_flow`.
+    """
+    if s.style not in ("arrows", "flow"):
+        raise ValueError(f"unknown style '{s.style}' (arrows or flow)")
+    if s.style == "flow" and s.legacy:
+        raise ValueError("the v0.2.0 calculation has no flow style")
     flank = LEGACY_TRIM if s.legacy else KERNEL_REACH
     native = 1
     if not (s.bins or s.bin_size):
@@ -54,8 +69,12 @@ def compute(track_a: Track, track_b: Track, region: Region, s: Settings):
                      track_b.native_resolution(region.chrom, region.start, region.end))
     plan = make_plan(region, bin_size=s.bin_size, n_bins=s.bins, target_bins=s.target_bins,
                      native_resolution=native, flank_bins=flank)
+    if s.style == "flow":
+        reach = s.reach or auto_reach(region.length)
+        plan.flank_bins = flow_flank_bins(reach, plan.bin_size, KERNEL_REACH)
     sig = load_signal(track_a, track_b, plan, smooth=s.smooth)
-    layers = s.layers or auto_layers(plan.n_bins)
+    # the flow style has no layers; the automatic number still sets the panel height
+    layers = (s.style == "arrows" and s.layers) or auto_layers(plan.n_bins)
     disp = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
     if s.max_value:
         vmax = float(s.max_value)
@@ -86,10 +105,32 @@ def compute(track_a: Track, track_b: Track, region: Region, s: Settings):
         "display_smoothing_bp": sig.smooth_bp,
         "notes": plan.notes + sig.warnings,
     }
+    if s.style == "flow":
+        params.update({"style": "flow", "reach_bp": reach, "reach_auto": not s.reach})
+        for k in ("layers", "layers_auto", "signal_per_layer", "kernel"):
+            del params[k]
+    else:
+        params["style"] = "arrows"
     if s.envelope != "none" and np.maximum(sig.bp_a, sig.bp_b).max() > vmax * 1.5:
         params["notes"].append("the fused shape exceeds 1.5x the scaling maximum and is "
                                "clipped at the top of the velocity panel")
     return plan, sig, fld, params
+
+
+def region_flow(plan: BinPlan, sig: RegionSignal, s: Settings) -> Flow | None:
+    """Flow for the output of :func:`compute`; None for the arrow style."""
+    if s.style != "flow":
+        return None
+    disp = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
+    scale = float(max(sig.binned_a[disp].max(), sig.binned_b[disp].max()))
+    if scale <= 0:
+        raise ValueError(f"{plan.region}: both tracks are empty (no positive signal) in this region")
+    return compute_flow(sig.binned_a, sig.binned_b, plan.fetch_start, plan.bin_size,
+                        s.reach or auto_reach(plan.region.length), scale)
+
+
+def flow_look(s: Settings) -> dict:
+    return {"density": s.line_density, "weight": s.line_weight, "cut": s.min_change}
 
 
 def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Settings) -> Result:
@@ -101,14 +142,21 @@ def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Sett
     geom = make_geometry(plan.n_bins, fld.layers, fld.max_value, env_max, fig_width=s.fig_width,
                          arrow_width=s.arrow_width, arrow_scale=s.arrow_scale,
                          velocity_height=s.velocity_height)
-    params.update({"arrow_width_in": round(geom.arrow_width, 5),
-                   "arrow_scale": round(geom.arrow_scale, 4),
-                   "figure_width_in": s.fig_width})
+    flow = region_flow(plan, sig, s)
+    params["figure_width_in"] = s.fig_width
+    if flow is None:
+        params.update({"arrow_width_in": round(geom.arrow_width, 5),
+                       "arrow_scale": round(geom.arrow_scale, 4)})
+    else:
+        params.update({"line_density": s.line_density, "line_weight": s.line_weight,
+                       "min_change": s.min_change})
     subtitle = (f"{region}  ·  {plan.bin_size:,} bp bins × {plan.n_bins}  ·  "
-                f"{fld.layers} layers of {fld.step:.3g}"
+                + (f"flow, reach {flow.reach:,} bp" if flow else
+                   f"{fld.layers} layers of {fld.step:.3g}")
                 + ("  ·  v0.2.0 legacy mode" if s.legacy else ""))
     fig = velocity_figure(fld, plan, sig, labels, geom, show_tracks=s.show_tracks,
-                          envelope=s.envelope, title=s.title, subtitle=subtitle)
+                          envelope=s.envelope, title=s.title, subtitle=subtitle,
+                          flow=flow, flow_look=flow_look(s))
     outputs = []
     os.makedirs(os.path.dirname(os.path.abspath(out_prefix)), exist_ok=True)
     for ext in s.formats:
@@ -117,21 +165,45 @@ def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Sett
         outputs.append(path)
     plt.close(fig)
     if s.write_tables:
-        outputs += write_tables(out_prefix, plan, sig, fld, params)
-    return Result(region, plan, fld, sig, params, outputs)
+        outputs += write_tables(out_prefix, plan, sig, fld, params, flow)
+    return Result(region, plan, fld, sig, params, outputs, flow)
 
 
-def write_tables(out_prefix, plan, sig, fld, params):
+def write_flow_table(path, plan, sig, flow):
+    """Per displayed bin: both signals, the two parts of their difference, and the flux."""
+    disp = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
+    cols = [v[disp] for v in (sig.binned_a, sig.binned_b, flow.moved, flow.S, flow.J)]
+    with open(path, "w") as fh:
+        fh.write("chrom\tbin_start\tbin_end\tsignal_a\tsignal_b\tmoved\tin_place\tflux\n")
+        for j, s0 in enumerate(plan.bin_starts()):
+            fh.write(f"{plan.region.chrom}\t{s0}\t{s0 + plan.bin_size}\t"
+                     + "\t".join(f"{v[j]:.6g}" for v in cols) + "\n")
+
+
+def write_tables(out_prefix, plan, sig, fld, params, flow=None):
     chrom = plan.region.chrom
     starts = plan.bin_starts()
     bed = f"{out_prefix}.bins.bed"
     with open(bed, "w") as fh:
         for s0 in starts:
             fh.write(f"{chrom}\t{s0}\t{s0 + plan.bin_size}\n")
-    tsv = f"{out_prefix}.vectors.tsv"
+    if flow is None:
+        tsv = f"{out_prefix}.vectors.tsv"
+        write_vector_table(tsv, plan, sig, fld)
+    else:
+        tsv = f"{out_prefix}.flow.tsv"
+        write_flow_table(tsv, plan, sig, flow)
+    js = f"{out_prefix}.params.json"
+    with open(js, "w") as fh:
+        json.dump({**params, "command": " ".join(sys.argv)}, fh, indent=2)
+    return [bed, tsv, js]
+
+
+def write_vector_table(path, plan, sig, fld):
+    chrom, starts = plan.region.chrom, plan.bin_starts()
     disp = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
     sa, sb = sig.binned_a[disp], sig.binned_b[disp]
-    with open(tsv, "w") as fh:
+    with open(path, "w") as fh:
         fh.write("chrom\tbin_start\tbin_end\tsignal_a\tsignal_b\tlayer\tlayer_from_bottom\t"
                  "fill_a\tfill_b\thorizontal_H\tvertical_V\n")
         L = fld.layers
@@ -140,10 +212,6 @@ def write_tables(out_prefix, plan, sig, fld, params):
                 fh.write(f"{chrom}\t{s0}\t{s0 + plan.bin_size}\t{sa[j]:.6g}\t{sb[j]:.6g}\t"
                          f"{yi + 1}\t{L - yi}\t{fld.fill_a[yi, j]:.4f}\t{fld.fill_b[yi, j]:.4f}\t"
                          f"{fld.H[yi, j]:.5f}\t{fld.V[yi, j]:.5f}\n")
-    js = f"{out_prefix}.params.json"
-    with open(js, "w") as fh:
-        json.dump({**params, "command": " ".join(sys.argv)}, fh, indent=2)
-    return [bed, tsv, js]
 
 
 def run_sweep(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Settings,

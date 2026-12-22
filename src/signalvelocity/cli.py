@@ -49,6 +49,16 @@ def _int_list(text):
     return [int(x) for x in text.replace(" ", "").split(",") if x]
 
 
+def _positive(kind):
+    def parse(text):
+        v = kind(text)
+        if not 0 < v < float("inf"):
+            raise argparse.ArgumentTypeError("must be larger than 0")
+        return v
+    parse.__name__ = kind.__name__        # used in argparse's error message
+    return parse
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="signalvelocity",
@@ -88,6 +98,20 @@ def build_parser() -> argparse.ArgumentParser:
     grid.add_argument("--legacy", action="store_true",
                       help="reproduce v0.2.0 numerics (published figures): 1/8 kernel typo, "
                            "integer-rounded maximum including flanks")
+
+    fl = p.add_argument_group("flow style (lines that follow the signal instead of arrows)")
+    fl.add_argument("--style", choices=["arrows", "flow"], default="arrows",
+                    help="'flow' draws the cheapest mix of signal moving along the genome and "
+                         "signal gained or lost in place; layers are not used")
+    fl.add_argument("--reach", type=_positive(int), default=None, metavar="BP",
+                    help="how far signal may move before separate loss and gain become the simpler "
+                         "explanation [default: a tenth of the region]")
+    fl.add_argument("--line-density", type=_positive(float), default=1.0,
+                    help="number of lines, relative to the default spacing")
+    fl.add_argument("--line-weight", type=_positive(float), default=1.0,
+                    help="factor on the line widths")
+    fl.add_argument("--min-change", type=_positive(float), default=0.04,
+                    help="weakest change that gets a line, as a fraction of the scaling maximum")
 
     look = p.add_argument_group("appearance")
     look.add_argument("--no-tracks", action="store_true",
@@ -142,13 +166,22 @@ def main(argv=None):
         parser.error("--genes is for --viewer; for a figure with genes use signalvelocity-tracks")
     if ns.viewer and (ns.sweep_layers or ns.sweep_bins):
         parser.error("choose either --viewer or a parameter sweep")
+    if ns.style == "flow":
+        if ns.legacy:
+            parser.error("--style flow and --legacy exclude each other")
+        if ns.sweep_layers or ns.sweep_bins:
+            parser.error("the parameter sweep is for arrows; use --viewer to tune the flow style")
+        if ns.layers and not ns.viewer:
+            log("note: --layers has no effect with --style flow")
     labels = ns.labels or (None, None)
     ta = Track(ns.track_a, labels[0])
     tb = Track(ns.track_b, labels[1])
     regions = parse_regions(ns.region)
     formats = tuple(f.strip().lower() for f in ns.formats.split(",") if f.strip())
     s = Settings(bins=ns.bins, bin_size=ns.bin_size, layers=ns.layers, max_value=ns.max_value,
-                 legacy=ns.legacy, show_tracks=not ns.no_tracks, envelope=ns.envelope,
+                 legacy=ns.legacy, style=ns.style, reach=ns.reach,
+                 line_density=ns.line_density, line_weight=ns.line_weight,
+                 min_change=ns.min_change, show_tracks=not ns.no_tracks, envelope=ns.envelope,
                  smooth=ns.smooth, fig_width=ns.fig_width, arrow_width=ns.arrow_width,
                  arrow_scale=ns.arrow_scale, velocity_height=ns.panel_height,
                  formats=formats, dpi=ns.dpi, title=ns.title, write_tables=not ns.no_tables)
@@ -178,9 +211,13 @@ def main(argv=None):
             status = 1
             continue
         pr = res.params
-        log(f"{reg}: {pr['n_bins']} bins x {pr['bin_size']} bp, {pr['layers']} layers"
-            f"{' (auto)' if pr['layers_auto'] else ''}, max {pr['max_value']:.4g} "
-            f"({pr['signal_per_layer']:.3g}/layer); read {pr['fetched_span_with_flanks']} "
+        if pr["style"] == "flow":
+            how = (f"flow with reach {pr['reach_bp']:,} bp{' (auto)' if pr['reach_auto'] else ''}, "
+                   f"max {pr['max_value']:.4g}")
+        else:
+            how = (f"{pr['layers']} layers{' (auto)' if pr['layers_auto'] else ''}, "
+                   f"max {pr['max_value']:.4g} ({pr['signal_per_layer']:.3g}/layer)")
+        log(f"{reg}: {pr['n_bins']} bins x {pr['bin_size']} bp, {how}; read {pr['fetched_span_with_flanks']} "
             f"({pr['flank_bins_each_side']} hidden flank bins per side)")
         for n in pr["notes"]:
             log(f"  note: {n}")

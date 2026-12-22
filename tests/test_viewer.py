@@ -14,7 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 from signalvelocity import cli  # noqa: E402
 from signalvelocity.genes import load_genes  # noqa: E402
-from signalvelocity.pipeline import Settings, compute  # noqa: E402
+from signalvelocity.flow import Tracer, arrow_heads, pieces  # noqa: E402
+from signalvelocity.pipeline import Settings, compute, region_flow  # noqa: E402
 from signalvelocity.plotting import make_geometry  # noqa: E402
 from signalvelocity.tracks import Region, Track  # noqa: E402
 from signalvelocity.viewer import viewer_html, write_viewer  # noqa: E402
@@ -62,6 +63,7 @@ const g = q.data.regions[0], reg = {native: g.native, tracks: g.tracks.map(t => 
 console.log(JSON.stringify(q.cases.map(c => {
   const s = Object.assign({}, q.data.init, c[2]), r = E.compute(reg, c[0], c[1], s), o = {};
   for (const k of ["H", "V", "a", "b", "pa", "pb"]) o[k] = Array.from(r[k]);
+  if (r.flow) { for (const k of ["J", "S"]) o[k] = Array.from(r.flow[k]); o.lines = E.flowLines(r, E.geometry(r, s), s); }
   return Object.assign(o, {plan: r.plan, layers: r.layers, max: r.max, res: r.res, outside: r.outside,
     geo: E.geometry(r, s), command: E.command(q.data.files, g.chrom, r, s)});
 })));""")
@@ -106,6 +108,61 @@ def test_page_matches_the_command_line(tracks, tmp_path):
                           float(np.maximum(sig.bp_a, sig.bp_b).max()))
         assert [r["geo"][k] for k in ("height", "yTop", "arrowWidth", "arrowScale")] == \
             pytest.approx([g.velocity_height, g.y_top, g.arrow_width, g.arrow_scale]), where
+
+
+FLOW_VIEWS = VIEWS[:2] + [(38_000, 45_500)]        # wider flanks, so less room to zoom out
+FLOW_CASES = [
+    ({}, {}),
+    ({"reach": 150, "binMode": "n", "bins": 63}, {"reach": 150, "bins": 63}),
+    ({"reach": 900, "density": 1.6, "minChange": 0.1, "max": 25},
+     {"reach": 900, "line_density": 1.6, "min_change": 0.1, "max_value": 25}),
+    ({"smooth": "none", "density": 0.6, "layers": 12, "legacy": True},    # neither applies
+     {"smooth": "none", "line_density": 0.6, "layers": 12}),
+]
+
+
+@needs_node
+def test_flow_matches_the_command_line(tracks, tmp_path):
+    data = payload(viewer_html(*tracks, [REGION], Settings()))
+    cases = [(a, b, {**js, "style": "flow"}, py) for a, b in FLOW_VIEWS
+             for js, py in FLOW_CASES]
+    total = 0
+    for r, (a, b, _, py) in zip(in_node(data, [c[:3] for c in cases], tmp_path), cases):
+        s, where = Settings(style="flow", **py), f"{a}-{b} {py}"
+        plan, sig, fld, _ = compute(*tracks, Region("chr1", a, b), s)
+        flow = region_flow(plan, sig, s)
+        assert (r["plan"]["reach"], r["plan"]["flank"], r["layers"], r["outside"]) == \
+            (flow.reach, plan.flank_bins, fld.layers, False), where
+        np.testing.assert_allclose(r["J"], flow.J, atol=1e-6, err_msg=where)
+        np.testing.assert_allclose(r["S"], flow.S, atol=1e-7, err_msg=where)
+        g = make_geometry(plan.n_bins, fld.layers, fld.max_value,
+                          float(np.maximum(sig.bp_a, sig.bp_b).max()))
+        tr = Tracer(flow, plan, sig, fld.max_value, g.y_top, g.axis_width, g.velocity_height,
+                    density=s.line_density, cut=s.min_change)
+        lines = tr.lines()
+        assert len(lines) == len(r["lines"]), where
+        for got, line in zip(r["lines"], lines):
+            np.testing.assert_allclose(got["points"], line, atol=1e-5, err_msg=where)
+            st = tr.styles(line)
+            np.testing.assert_allclose(got["styles"], st, err_msg=where)
+            assert [tuple(p) for p in got["pieces"]] == pieces(st), where
+            for (i, tri), (j, want) in zip(got["heads"], arrow_heads(line)):
+                assert i == j, where
+                np.testing.assert_allclose(tri, want, atol=1e-4, err_msg=where)
+        total += len(lines)
+    assert total > 100
+
+
+@needs_node
+def test_shown_flow_command_draws_the_same_view(tracks, tmp_path):
+    import shlex
+    data = payload(viewer_html(*tracks, [REGION], Settings(style="flow", line_weight=1.4)))
+    assert data["init"]["style"] == "flow"
+    r = in_node(data, [(41_000, 43_500, {"density": 1.25, "minChange": 0.07, "layers": 9})],
+                tmp_path)[0]
+    ns = cli.build_parser().parse_args(shlex.split(r["command"])[1:])
+    assert (ns.style, ns.reach, ns.line_density, ns.line_weight, ns.min_change, ns.layers,
+            ns.legacy) == ("flow", 250, 1.25, 1.4, 0.07, None, False)
 
 
 @needs_node

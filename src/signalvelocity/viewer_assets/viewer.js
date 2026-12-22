@@ -3,7 +3,7 @@
   "use strict";
   var E = SVEngine, D = JSON.parse(document.getElementById("data").textContent);
   var C = {gain: "#d6303b", loss: "#2b6cd4", ink: "#1d1f23", ink2: "#5f6670", grid: "#e4e7eb",
-           env: "#e9ecf0", envEdge: "#c3c9d1", a: "#8c939d", b: "#1d1f23"};
+           env: "#e9ecf0", envEdge: "#c3c9d1", a: "#8c939d", b: "#1d1f23", neutral: "#8b929c"};
   var FONT = "Arial, Helvetica, 'Liberation Sans', sans-serif";
   var LA = D.files.labels[0], LB = D.files.labels[1];
   var $ = function (id) { return document.getElementById(id); };
@@ -23,6 +23,9 @@
     for (var k = Math.ceil(lo / st - 1e-9); k * st <= hi + st * 1e-9; k++) out.push(k * st);
     return out;
   }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  /* Flow colour: neutral grey at 0, full gain or loss colour at 1 or -1. */
+  function mix(c) { var a = rgb(C.neutral), b = rgb(c > 0 ? C.gain : C.loss); return "rgb(" + a.map(function (v, i) { return Math.round(v + Math.abs(c) * (b[i] - v)); }).join() + ")"; }
   function text(x, y, t, o) {
     o = o || {};
     return '<text x="' + f1(x) + '" y="' + f1(y) + '" font-size="' + (o.size || 12) + '" fill="' + (o.fill || C.ink2) + '"' +
@@ -42,7 +45,7 @@
 
     o.push(text(L, 22, s.title || LB + " vs " + LA, {size: 17, fill: C.ink, bold: true}));
     o.push(text(L, 41, reg.chrom + ":" + int(p.start) + "-" + int(p.end) + "  ·  " + int(p.binSize) + " bp bins × " + p.bins +
-      "  ·  " + r.layers + " layers of " + num(r.step) + (s.legacy ? "  ·  v0.2.0 calculation" : "")));
+      "  ·  " + (s.style === "flow" ? "flow, reach " + int(p.reach) + " bp" : r.layers + " layers of " + num(r.step) + (s.legacy ? "  ·  v0.2.0 calculation" : ""))));
     var lw = wide("higher in " + LB) + 15, kx = R - 2 * lw - 12;
     [["higher in " + LB, C.gain], ["lower in " + LB, C.loss]].forEach(function (q, i) {
       var x = kx + i * (lw + 12);
@@ -58,7 +61,10 @@
       if (s.envelope === "fill") o.push('<path d="' + line0 + "V" + f1(y0) + "H" + f1(L) + 'z" fill="' + C.env + '"/>');
       o.push('<path d="' + line0 + '" fill="none" stroke="' + C.envEdge + '" stroke-width="1"/></g>');
     }
-    if (!r.empty) {
+    if (r.flow && !r.empty) {
+      flowPaths(o, r, g, k, L, y0);
+      yAxis(o, L, top, y0, g.yTop, Yv);
+    } else if (!r.empty) {
       for (var q = 1; q <= r.layers; q++) o.push(line(L, Yv(q * r.step), R, Yv(q * r.step), C.grid, .8));
       o.push("<g>");
       for (var y = 0; y < r.layers; y++) for (var j = 0; j < p.bins; j++) {
@@ -103,6 +109,21 @@
     last = {r: r, g: g, W: W, H: H, L: L, A: A, top: top, y0: y0, bottom: ax, tr: tr};
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + f1(W) + " " + H + '" width="' + f1(W) + '" height="' + H + '" font-family="' + FONT +
       '" role="img" aria-label="Velocity plot"><rect width="100%" height="100%" fill="#fff"/>' + o.join("") + '<g id="hover"></g></svg>';
+  }
+
+  function flowPaths(o, r, g, k, L, y0) {
+    var P = function (c) { return f1(L + c[0] * k) + " " + f1(y0 - c[1] * k); }, heads = "";
+    o.push('<g fill="none" stroke-linecap="round" stroke-linejoin="round" class="flow">');
+    E.flowLines(r, g, s).forEach(function (l) {
+      l.pieces.forEach(function (q) {
+        var d = [];
+        for (var i = q[0]; i < q[1]; i += 2) d.push(P(l.points[i]));       // every second point is smooth enough
+        d.push(P(l.points[q[1]]));
+        o.push('<path d="M' + d.join("L") + '" stroke="' + mix(l.styles[q[0]][0]) + '" stroke-width="' + f1(l.styles[q[0]][1] * s.weight * k / 72) + '"/>');
+      });
+      l.heads.forEach(function (h) { heads += '<path d="M' + h[1].map(P).join("L") + 'z" fill="' + mix(l.styles[h[0]][0]) + '"/>'; });
+    });
+    o.push("</g><g>" + heads + "</g>");
   }
 
   function yAxis(o, x, t, b, max, Y) {
@@ -197,9 +218,9 @@
     sync(r);
     $("cmd").textContent = E.command(D.files, reg.chrom, r, s);
     var n = reg.warnings.slice();
-    if (r.outside) n.push("The hidden bins beside this view reach past the data in this page, so arrows in the outermost columns can differ from the command line. Use more bins or a smaller region.");
+    if (r.outside) n.push("The hidden bins beside this view reach past the data in this page, so " + (s.style === "flow" ? "the flow near the edges" : "arrows in the outermost columns") + " can differ from the command line. Use " + (s.style === "flow" ? "a shorter reach" : "more bins") + " or a smaller region.");
     if (r.plan.binSize < reg.native) n.push("The bins (" + r.plan.binSize + " bp) are finer than the tracks (" + reg.native + " bp), so neighbouring bins repeat values.");
-    if (!r.empty && s.envelope !== "none" && r.envMax > 1.5 * r.max) n.push("The shape is cut off at the top because the signal is more than 1.5 times the top layer.");
+    if (!r.empty && s.envelope !== "none" && r.envMax > 1.5 * r.max) n.push("The shape is cut off at the top because the signal is more than 1.5 times the value set for the top.");
     $("notes").innerHTML = n.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
   }
 
@@ -213,6 +234,15 @@
     if (document.activeElement !== $("max") || !s.max) $("max").value = r.autoMax > 0 ? Math.round(100 * Math.log10(r.max / r.autoMax)) : 0;
     set("arrow", s.arrow); $("arrowOut").textContent = Math.round(s.arrow * 100) + "%";
     set("height", s.height); $("heightOut").textContent = Math.round(s.height * 100) + "%";
+    document.querySelectorAll("[data-for]").forEach(function (e) { e.hidden = e.getAttribute("data-for") !== s.style; });
+    document.querySelectorAll("[name=style]").forEach(function (e) { e.checked = e.value === s.style; });
+    $("maxLabel").textContent = s.style === "flow" ? "Signal scale" : "Signal at top layer";
+    var reach = s.style === "flow" ? r.plan.reach : 0;
+    if (reach) { $("reachOut").textContent = int(reach) + " bp"; if (document.activeElement !== $("reach") || !s.reach) $("reach").value = reachPos(reach); }
+    $("reachAuto").setAttribute("aria-pressed", !s.reach);
+    set("density", s.density); $("densityOut").textContent = Math.round(s.density * 100) + "%";
+    set("weight", s.weight); $("weightOut").textContent = Math.round(s.weight * 100) + "%";
+    set("minChange", s.minChange); $("minChangeOut").textContent = "below " + Math.round(s.minChange * 100) + "%";
     set("title", s.title); $("title").placeholder = LB + " vs " + LA;
     $("smooth").value = s.smooth; $("envelope").checked = s.envelope !== "none";
     ["tracks", "genes", "legacy"].forEach(function (k) { $(k).checked = s[k]; });
@@ -220,6 +250,13 @@
 
   // ---------------------------------------------------------------- controls
   function on(id, ev, fn) { $(id).addEventListener(ev, function (e) { fn(e.target, e); render(); }); }
+  /* Reach slider: 0-100 = 1-40% of the view on a log scale. */
+  function reachPos(bp) { return Math.round(100 * Math.log(bp / (view[1] - view[0]) * 100) / Math.log(40)); }
+  function reachAt(pos) { var v = (view[1] - view[0]) / 100 * Math.pow(40, pos / 100); return Math.max(1, Math.round(+v.toPrecision(2))); }
+  document.querySelectorAll("[name=style]").forEach(function (e) { e.addEventListener("change", function () { s.style = e.value; moveTo(view[0], view[1]); }); });
+  on("reach", "input", function (t) { s.reach = reachAt(+t.value); });
+  on("reachAuto", "click", function () { s.reach = 0; });
+  ["density", "weight", "minChange"].forEach(function (k) { on(k, "input", function (t) { s[k] = +t.value; }); });
   on("bins", "input", function (t) { s.binMode = "n"; s.bins = +t.value; });
   on("binSize", "input", function (t) { var v = Math.floor(+t.value); if (v >= 1 && (view[1] - view[0]) / v <= 1000) { s.binMode = "size"; s.binSize = v; } });
   on("binsAuto", "click", function () { s.binMode = "auto"; });
@@ -247,6 +284,7 @@
     $("notes").innerHTML = "<li>" + esc("This page holds " + reg.chrom + ":" + int(reg.dataStart) + "-" + int(reg.data.tracks[0].end) + ". For another region run signalvelocity --viewer again.") + "</li>";
   };
   if (["bin", "none"].indexOf(s.smooth) < 0) $("smooth").add(new Option(s.smooth + " bp mean", s.smooth));
+  $("fromA").textContent = LA; $("toB").textContent = LB;
   if (D.regions.length > 1) {
     D.regions.forEach(function (r, i) { $("regions").add(new Option(r.name || r.chrom + ":" + int(r.start) + "-" + int(r.end), i)); });
     $("regions").hidden = false; $("regions").onchange = function () { setRegion(+this.value); };
@@ -278,7 +316,10 @@
     var rows = [[LA, num(a, 4)], [LB, num(b, 4)], ["Difference", (b > a ? "+" : "") + num(b - a, 3)]];
     h += '<rect x="' + f1(x) + '" y="' + last.top + '" width="' + f1(w) + '" height="' + f1(last.bottom - last.top) + '" fill="' + C.ink + '" fill-opacity=".07"/>';
     var v = (last.y0 - q.y) / (last.y0 - last.top) * last.g.yTop, k = Math.floor(v / r.step);
-    if (q.y <= last.y0 && k >= 0 && k < r.layers) {
+    if (r.flow) {
+      var i = j + p.flank, S = r.flow.S[i], mv = r.flow.D[i] - S, J = r.flow.J[i], sg = function (x) { return (x > 0 ? "+" : "") + num(x, 3); };
+      rows.push(["  by movement " + (J > 0 ? "→" : "←"), sg(mv)], ["  gained or lost in place", sg(S)]);
+    } else if (q.y <= last.y0 && k >= 0 && k < r.layers) {
       var c = (r.layers - 1 - k) * p.bins + j, V = r.V[c], H = r.H[c];
       rows.push(["Layer " + (k + 1), num(k * r.step) + " to " + num((k + 1) * r.step)], ["Arrow up/down", (V > 0 ? "+" : "") + V.toFixed(2)], ["Arrow left/right", (H > 0 ? "+" : "") + H.toFixed(2)]);
       var ch = (last.y0 - last.top) * r.step / last.g.yTop;

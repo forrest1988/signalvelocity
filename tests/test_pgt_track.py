@@ -60,6 +60,27 @@ def test_track_draws_the_same_vectors_as_the_command(bws, tmp_path, extra, legac
     np.testing.assert_allclose(q.V, f.V.ravel()[keep])
 
 
+def test_flow_style_draws_the_lines_of_the_command(bws, tmp_path):
+    from matplotlib.collections import LineCollection
+    from signalvelocity.flow import Tracer, pieces
+    from signalvelocity.pipeline import region_flow
+    ini = section(*bws, "style = flow\nreach = 300\nline_density = 1.2\n")
+    for flip in (False, True):
+        fig, q = render(ini, tmp_path, decreasing=flip)
+        (lc,) = [c for ax in fig.axes for c in ax.collections if isinstance(c, LineCollection)]
+        assert not q
+    s = Settings(bins=80, style="flow", reach=300)
+    plan, sig, f, _ = compute(Track(bws[0]), Track(bws[1]), Region(*REG), s)
+    ax = lc.axes
+    box, dpi = ax.get_window_extent(), fig.dpi
+    tr = Tracer(region_flow(plan, sig, s), plan, sig, f.max_value, ax.get_ylim()[1],
+                box.width / dpi, box.height / dpi, density=1.2)
+    want = [np.array(line[i:j + 1]) for line in tr.lines() for i, j in pieces(tr.styles(line))]
+    got = [p.vertices for p in lc.get_paths()]
+    assert len(got) == len(want) > 5
+    np.testing.assert_allclose(got[0][:, 0], plan.disp_start + want[0][:, 0] * tr.bp, atol=0.5)
+
+
 def test_directions_follow_inverted_axes(bws, tmp_path):
     _, (q,) = render(section(*bws), tmp_path)
     _, (qx,) = render(section(*bws), tmp_path, decreasing=True)

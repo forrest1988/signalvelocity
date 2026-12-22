@@ -14,8 +14,8 @@ from __future__ import annotations
 from matplotlib.lines import Line2D
 from pygenometracks.tracks.GenomeTrack import GenomeTrack
 
-from .pipeline import Settings, compute
-from .plotting import STYLE, _step_xy, draw_field, make_geometry
+from .pipeline import Settings, compute, flow_look, region_flow
+from .plotting import STYLE, _step_xy, draw_field, draw_flow, make_geometry
 from .tracks import Region, Track
 
 import numpy as np
@@ -47,7 +47,16 @@ envelope = fill
 smooth = bin
 # corrected weights (default) or v0.2.0 = exact behaviour of SignalVelocity v0.2.0
 kernel = corrected
-# arrow colours: higher in B, lower in B
+# arrows, or flow = lines showing signal that moves along the genome and signal gained or lost
+# in place (no layers; not with kernel = v0.2.0)
+style = arrows
+# flow only: how far signal may move, in bp (default: a tenth of the region), number and width
+# of the lines (factors), weakest change drawn (fraction of the maximum)
+#reach = 500
+#line_density = 1
+#line_weight = 1
+#min_change = 0.04
+# arrow and line colours: higher in B, lower in B
 color = {STYLE['gain']}
 negative_color = {STYLE['loss']}
 show_layer_grid = true
@@ -57,23 +66,26 @@ show_data_range = true
     DEFAULTS_PROPERTIES = {"height": 5.0, "label_a": None, "label_b": None,
                            "number_of_bins": None, "bin_size": None, "layers": None,
                            "max_value": None, "envelope": "fill", "smooth": "bin",
-                           "kernel": "corrected", "color": STYLE["gain"],
+                           "kernel": "corrected", "style": "arrows", "reach": None,
+                           "line_density": 1.0, "line_weight": 1.0, "min_change": 0.04, "color": STYLE["gain"],
                            "negative_color": STYLE["loss"], "show_layer_grid": True,
                            "show_legend": True, "show_data_range": True,
                            "orientation": None}
     NECESSARY_PROPERTIES = ["file", "second_file"]
     SYNONYMOUS_PROPERTIES = {"max_value": {"auto": None}, "layers": {"auto": None},
-                             "number_of_bins": {"auto": None}, "bin_size": {"auto": None}}
+                             "number_of_bins": {"auto": None}, "reach": {"auto": None},
+                             "bin_size": {"auto": None}}
     POSSIBLE_PROPERTIES = {"envelope": ["fill", "line", "none"],
-                           "kernel": ["corrected", "v0.2.0"],
+                           "kernel": ["corrected", "v0.2.0"], "style": ["arrows", "flow"],
                            "orientation": [None, "inverted"]}
     BOOLEAN_PROPERTIES = ["show_layer_grid", "show_legend", "show_data_range"]
     STRING_PROPERTIES = ["file", "second_file", "file_type", "title", "overlay_previous",
-                         "orientation", "label_a", "label_b", "envelope", "smooth", "kernel",
+                         "orientation", "label_a", "label_b", "envelope", "smooth", "kernel", "style",
                          "color", "negative_color"]
-    FLOAT_PROPERTIES = {"height": [0, np.inf], "max_value": [1e-12, np.inf]}
+    FLOAT_PROPERTIES = {"height": [0, np.inf], "max_value": [1e-12, np.inf],
+                        "line_density": [0.1, 10], "line_weight": [0.01, 100], "min_change": [0, 1]}
     INTEGER_PROPERTIES = {"number_of_bins": [1, 5000], "bin_size": [1, np.inf],
-                          "layers": [1, 100]}
+                          "layers": [1, 100], "reach": [1, np.inf]}
 
     def set_properties_defaults(self):
         super().set_properties_defaults()
@@ -90,6 +102,10 @@ show_data_range = true
                              "is not bin, none or a number of bp; bin will be used.\n")
             smooth = "bin"
         p["smooth"] = smooth
+        if p["style"] == "flow" and p["kernel"] == "v0.2.0":
+            self.log.warning(f"*Warning* section {p['section_name']}: kernel = v0.2.0 has no flow "
+                             "style; arrows will be used.\n")
+            p["style"] = "arrows"
         self.track_a = Track(p["file"], p["label_a"])
         self.track_b = Track(p["second_file"], p["label_b"])
         if not p.get("title") and p.get("overlay_previous", "no") == "no":
@@ -99,16 +115,19 @@ show_data_range = true
         p = self.properties
         return Settings(bins=p["number_of_bins"], bin_size=p["bin_size"], layers=p["layers"],
                         max_value=p["max_value"], legacy=p["kernel"] == "v0.2.0",
-                        envelope=p["envelope"], smooth=p["smooth"])
+                        envelope=p["envelope"], smooth=p["smooth"], style=p["style"],
+                        reach=p["reach"], line_density=p["line_density"],
+                        line_weight=p["line_weight"], min_change=p["min_change"])
 
     def compute_region(self, chrom, start, end):
         """(plan, sig, field) for the plotted region, or None if there is nothing to draw."""
         p = self.properties
-        self.params = None
+        self.params = self.flow = None
         region = Region(chrom, int(start), int(end))
         try:
             plan, sig, field, self.params = compute(self.track_a, self.track_b, region,
                                                     self.settings())
+            self.flow = region_flow(plan, sig, self.settings())
         except ValueError as err:     # e.g. no signal here: leave the track empty, keep the figure
             self.log.warning(f"*Warning* section {p['section_name']}: no velocity plot "
                              f"drawn: {err}\n")
@@ -139,15 +158,20 @@ show_data_range = true
         for note in self.params["notes"]:
             level = self.log.info if "automatically" in note else self.log.warning
             level(f"{p['section_name']}: {note}\n")
-        self.log.info(f"{p['section_name']}: {plan.n_bins} bins x {plan.bin_size} bp, "
-                      f"{field.layers} layers of {field.step:.4g}, max {field.max_value:.4g}, "
+        how = (f"flow with reach {self.flow.reach} bp" if self.flow else
+               f"{field.layers} layers of {field.step:.4g}")
+        self.log.info(f"{p['section_name']}: {plan.n_bins} bins x {plan.bin_size} bp, {how}, max {field.max_value:.4g}, "
                       f"B = {self.track_b.label}, A = {self.track_a.label}\n")
 
         geom = self.geometry(ax, plan, sig, field)
         self.set_ylim(ax, geom.y_top)
         xlim = ax.get_xlim()
-        draw_field(ax, field, plan, sig, geom, envelope=p["envelope"], grid=p["show_layer_grid"],
-                   gain=p["color"], loss=p["negative_color"])
+        look = {"envelope": p["envelope"], "gain": p["color"], "loss": p["negative_color"]}
+        if self.flow:
+            draw_flow(ax, self.flow, plan, sig, geom, field.max_value, **look,
+                      **flow_look(self.settings()))
+        else:
+            draw_field(ax, field, plan, sig, geom, grid=p["show_layer_grid"], **look)
         ax.set_xlim(xlim)             # bins may reach slightly past the region; never widen it
         if p["show_legend"]:
             self.draw_legend(ax)

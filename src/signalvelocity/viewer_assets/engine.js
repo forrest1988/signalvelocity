@@ -1,6 +1,6 @@
 /* SignalVelocity calculation in the browser.
  *
- * A port of engine.py, of the bin plan and display profile in tracks.py and of
+ * A port of engine.py and flow.py, of the bin plan and display profile in tracks.py and of
  * make_geometry in plotting.py. tests/test_viewer.py checks it against the Python code:
  * change both together. No DOM access here, so it also runs in Node.
  */
@@ -85,14 +85,21 @@
   function roundHalfEven(x) { var f = Math.floor(x), r = x - f; return r < 0.5 ? f : r > 0.5 ? f + 1 : (f % 2 ? f + 1 : f); }
   function autoLayers(n) { return Math.min(10, Math.max(3, roundHalfEven(n / 14))); }
 
+  /* A tenth of the region, rounded to two digits. */
+  function autoReach(length) {
+    var r = Math.max(1, Math.floor(length / 10)), m = Math.pow(10, Math.max(0, String(r).length - 2));
+    return Math.floor((r + Math.floor(m / 2)) / m) * m;
+  }
+
   /* s.binMode: "auto" | "n" (s.bins) | "size" (s.binSize) */
   function makePlan(start, end, s, native) {
     var L = end - start, bs, n;
     if (s.binMode === "n") { bs = Math.max(1, Math.ceil(L / s.bins)); n = s.bins; }
     else { bs = s.binMode === "size" ? s.binSize : niceBinSize(L / 80, native); n = Math.ceil(L / bs); }
-    var flank = s.legacy ? LEGACY_TRIM : REACH;
+    var flank = s.legacy ? LEGACY_TRIM : REACH, reach = 0;
+    if (s.style === "flow") { reach = s.reach || autoReach(L); flank = Math.max(REACH, Math.ceil(FLOW.flankReach * reach / bs)); }
     var d = Math.max(0, start - Math.floor((n * bs - L) / 2));
-    return {start: start, end: end, binSize: bs, bins: n, flank: flank, dispStart: d, dispEnd: d + n * bs,
+    return {start: start, end: end, binSize: bs, bins: n, flank: flank, reach: reach, dispStart: d, dispEnd: d + n * bs,
             fetchStart: d - flank * bs, fetchEnd: d + (n + flank) * bs};
   }
 
@@ -161,10 +168,111 @@
     return {H: H, V: V};
   }
 
+  // ------------------------------------------------------------------ flow (see flow.py)
+  var FLOW = {floor: .02, flankReach: 2, spacing: .115, step: .015, minLength: .12, base: .01, fullColour: .15,
+              seeds: [.5, .2, .8, .35, .65, .08, .93]};
+
+  /* Cheapest flux J and in-place change S per bin; D = S + what movement brings in or takes away. */
+  function solveFlow(a, b, dx, reach, scale) {
+    var n = a.length, D = new Float64Array(n), rho = new Float64Array(n), J = new Float64Array(n), S = new Float64Array(n), i;
+    for (i = 0; i < n; i++) { var p = Math.max(a[i], 0), q = Math.max(b[i], 0); D[i] = q - p; rho[i] = (p + q) / 2 + FLOW.floor * scale; }
+    var m = n - 1, k = reach * reach, c = new Float64Array(m), f = new Float64Array(m);
+    for (i = 0; i < m; i++) {
+      var diag = 2 / (rho[i] + rho[i + 1]) + k * (1 / rho[i] + 1 / rho[i + 1]) / (dx * dx);
+      var rhs = -k * (D[i] / rho[i] - D[i + 1] / rho[i + 1]) / dx, prev = i ? -k / rho[i] / (dx * dx) : 0, next = -k / rho[i + 1] / (dx * dx);
+      var w = diag - (i ? prev * c[i - 1] : 0);
+      c[i] = i < m - 1 ? next / w : 0;
+      f[i] = (rhs - (i ? prev * f[i - 1] : 0)) / w;
+    }
+    for (i = m - 2; i >= 0; i--) f[i] -= c[i] * f[i + 1];
+    for (i = 0; i < n; i++) { var l = i ? f[i - 1] : 0, r = i < m ? f[i] : 0; J[i] = (l + r) / 2; S[i] = (r - l) / dx + D[i]; }
+    return {J: J, S: S, D: D, rho: rho};
+  }
+
+  /* Evenly spaced flow lines in inches, y up; each with a style per point and its arrow heads. */
+  function flowLines(r, g, s) {
+    var p = r.plan, F = r.flow, w = g.axisWidth, h = g.height, sep = FLOW.spacing / (s.density || 1), cut = s.minChange;
+    var bp = (p.dispEnd - p.dispStart) / w, off = (p.dispStart - p.fetchStart) / p.binSize - .5, per = bp / p.binSize, eper = bp / r.res;
+    var n = F.J.length, U = new Float64Array(n), V = new Float64Array(n), M = new Float64Array(n), C = new Float64Array(n), i, k;
+    for (i = 0; i < n; i++) {
+      var q = F.J[i] / p.reach;
+      U[i] = F.J[i] / F.rho[i] / bp; V[i] = F.D[i] / F.rho[i]; M[i] = Math.sqrt(q * q + F.D[i] * F.D[i]) / r.max; C[i] = F.D[i] / r.max;
+    }
+    var grid = new Map(), STEP = FLOW.step;
+    function top(x) { return Math.min(r.env[Math.min(Math.max(Math.trunc(x * eper), 0), r.env.length - 1)], g.yTop) * h / g.yTop; }
+    function at(x, v) { var t = Math.min(Math.max(x * per + off, 0), n - 1), i = Math.min(Math.trunc(t), n - 2); return v[i] + (t - i) * (v[i + 1] - v[i]); }
+    function dir(x, y) { var u = at(x, U), v = y * at(x, V), m = Math.sqrt(u * u + v * v); return m > 0 ? [u / m, v / m] : [0, 0]; }
+    function inside(x, y) { return x >= 0 && x <= w && y >= FLOW.base && y <= top(x) && at(x, M) >= cut; }
+    function near(x, y, d) {
+      var cx = Math.trunc(x / sep), cy = Math.trunc(y / sep);
+      for (var i = cx - 1; i <= cx + 1; i++) for (var j = cy - 1; j <= cy + 1; j++) {
+        var c = grid.get(i * 65536 + j);
+        if (c) for (var k = 0; k < c.length; k++) { var a = c[k][0] - x, b = c[k][1] - y; if (a * a + b * b < d * d) return true; }
+      }
+      return false;
+    }
+    function trace(x, y, sign) {
+      var out = [];
+      for (var i = 0; i < 3000; i++) {
+        var d = dir(x, y);
+        if (!d[0] && !d[1]) break;
+        d = dir(x + sign * d[0] * STEP / 2, y + sign * d[1] * STEP / 2);
+        x += sign * d[0] * STEP; y += sign * d[1] * STEP;
+        if (!inside(x, y) || near(x, y, .55 * sep)) break;
+        out.push([x, y]);
+      }
+      return out;
+    }
+    var lines = [];
+    FLOW.seeds.forEach(function (part) {
+      for (k = 0; k < Math.trunc(w / (sep / 2)); k++) {
+        var x = (k + .5) * sep / 2, y = part * top(x);
+        if (!inside(x, y) || near(x, y, .95 * sep)) continue;
+        var l = trace(x, y, -1).reverse(); l.push([x, y]); l = l.concat(trace(x, y, 1));
+        if ((l.length - 1) * STEP < FLOW.minLength) continue;
+        lines.push(l);
+        for (i = 0; i < l.length + 2; i += 3) {
+          var e = l[Math.min(i, l.length - 1)], key = Math.trunc(e[0] / sep) * 65536 + Math.trunc(e[1] / sep);
+          if (grid.has(key)) grid.get(key).push(e); else grid.set(key, [e]);
+        }
+      }
+    });
+    return lines.map(function (l) {
+      var st = l.map(function (e) {
+        var c = Math.min(Math.max(at(e[0], C) / FLOW.fullColour, -1), 1), t = .5 + 1.4 * Math.sqrt(Math.min(at(e[0], M), 1));
+        return [Math.floor(c * 8 + .5) / 8, Math.floor(t * 5 + .5) / 5];
+      });
+      return {points: l, styles: st, pieces: pieces(st), heads: arrowHeads(l, .075 * Math.sqrt(s.weight || 1))};
+    });
+  }
+
+  /* Index ranges of equal style; neighbours share a point. */
+  function pieces(st) {
+    var out = [], i = 0;
+    for (var j = 1; j <= st.length; j++) if (j === st.length || st[j][0] !== st[i][0] || st[j][1] !== st[i][1]) {
+      var e = Math.min(j, st.length - 1);
+      if (e > i) out.push([i, e]);
+      i = j;
+    }
+    return out;
+  }
+
+  function arrowHeads(l, size) {
+    var n = Math.max(1, Math.trunc((l.length - 1) * FLOW.step / 1.1 + .5)), out = [];
+    for (var k = 0; k < n; k++) {
+      var i = Math.min(Math.max(Math.trunc((k + .55) / n * (l.length - 1)), 1), l.length - 1), a = l[Math.max(i - 3, 0)], b = l[i];
+      var m = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])), c = (b[0] - a[0]) / m, s = (b[1] - a[1]) / m;
+      out.push([i, [[.55, 0], [-.45, .42], [-.45, -.42]].map(function (q) { return [b[0] + size * (q[0] * c - q[1] * s), b[1] + size * (q[0] * s + q[1] * c)]; })]);
+    }
+    return out;
+  }
+
   function maxOf(x, from, to) { var m = -Infinity; for (var i = from || 0; i < (to === undefined ? x.length : to); i++) if (x[i] > m) m = x[i]; return m; }
 
   /* Everything the page draws. reg: {tracks: [unpacked A, B], native}; s: settings. */
   function compute(reg, start, end, s) {
+    var flow = s.style === "flow";
+    if (flow) s = Object.assign({}, s, {legacy: false, layers: 0});    // neither applies to the flow
     var p = makePlan(start, end, s, reg.native), a = binned(reg.tracks[0], p), b = binned(reg.tracks[1], p);
     var from = s.legacy ? 0 : p.flank, to = s.legacy ? a.length : p.flank + p.bins;
     var auto = Math.max(maxOf(a, from, to), maxOf(b, from, to));
@@ -174,7 +282,7 @@
     var pa = profile(reg.tracks[0], p, win), pb = profile(reg.tracks[1], p, win), env = new Float64Array(pa.y.length);
     for (var i = 0; i < env.length; i++) env[i] = Math.max(pa.y[i], pb.y[i]);
     var f = max > 0 ? field(a, b, layers, max, p.flank, s.legacy) : {H: new Float64Array(layers * p.bins), V: new Float64Array(layers * p.bins)};
-    return {plan: p, layers: layers, max: max, autoMax: auto, step: max / layers, H: f.H, V: f.V,
+    return {plan: p, layers: layers, flow: flow && auto > 0 ? solveFlow(a, b, p.binSize, p.reach, auto) : null, max: max, autoMax: auto, step: max / layers, H: f.H, V: f.V,
             a: a.subarray(p.flank, p.flank + p.bins), b: b.subarray(p.flank, p.flank + p.bins),
             res: pa.res, pa: pa.y, pb: pb.y, env: env, envMax: maxOf(env), empty: !(max > 0) || !(auto > 0),
             outside: p.fetchStart < reg.tracks[0].start || p.fetchEnd > reg.tracks[0].end};
@@ -209,18 +317,23 @@
     var c = ["signalvelocity", "-a", quote(files.a), "-b", quote(files.b), "-r", quote(chrom + ":" + p.start + "-" + p.end),
              "--labels", quote(files.labels[0]), quote(files.labels[1])];
     if (s.binMode === "n") c.push("-n", p.bins); else c.push("-s", p.binSize);
-    c.push("-l", r.layers);
+    if (s.style === "flow") {
+      c.push("--style", "flow", "--reach", p.reach);
+      if (s.density !== 1) c.push("--line-density", s.density);
+      if (s.weight !== 1) c.push("--line-weight", s.weight);
+      if (s.minChange !== .04) c.push("--min-change", s.minChange);
+    } else c.push("-l", r.layers);
     if (s.max) c.push("--max", s.max);
-    if (s.legacy) c.push("--legacy");
+    if (s.legacy && s.style !== "flow") c.push("--legacy");
     if (s.envelope !== "fill") c.push("--envelope", s.envelope);
     if (s.smooth !== "bin") c.push("--smooth", s.smooth);
     if (!s.tracks) c.push("--no-tracks");
     if (s.title) c.push("--title", quote(s.title));
     if (s.height && s.height !== 1) c.push("--panel-height", +g.height.toFixed(4));
-    if (s.arrow && s.arrow !== 1) c.push("--arrow-width", +g.arrowWidth.toFixed(6), "--arrow-scale", +g.arrowScale.toFixed(5));
+    if (s.arrow && s.arrow !== 1 && s.style !== "flow") c.push("--arrow-width", +g.arrowWidth.toFixed(6), "--arrow-scale", +g.arrowScale.toFixed(5));
     return c.join(" ");
   }
 
-  return {REACH: REACH, GEO: GEO, unpack: unpack, compute: compute, geometry: geometry, arrow: arrow, command: command,
+  return {REACH: REACH, GEO: GEO, unpack: unpack, compute: compute, flowLines: flowLines, autoReach: autoReach, geometry: geometry, arrow: arrow, command: command,
           makePlan: makePlan, autoLayers: autoLayers, niceBinSize: niceBinSize};
 });

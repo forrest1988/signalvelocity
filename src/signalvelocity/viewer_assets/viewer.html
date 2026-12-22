@@ -25,27 +25,44 @@
 <main>
   <aside aria-label="Settings">
     <section>
+      <div class="switch" role="radiogroup" aria-label="Plot style">
+        <label><input type="radio" name="style" value="arrows"><span>Arrows</span></label>
+        <label><input type="radio" name="style" value="flow"><span>Flow</span></label>
+      </div>
+      <p class="hint" data-for="arrows">Each arrow compares a bin with its neighbours, as in the published method.</p>
+      <p class="hint" data-for="flow">Lines show the simplest way to turn <span id="fromA">A</span> into <span id="toB">B</span>: signal that moves along the genome, and signal gained or lost in place.</p>
+    </section>
+    <section data-for="flow">
+      <h2>Flow</h2>
+      <div class="row"><label for="reach">Reach</label><output id="reachOut"></output><button type="button" class="auto" id="reachAuto">Auto</button>
+        <input type="range" id="reach" min="0" max="100" step="1" aria-describedby="reachHint"></div>
+      <p class="hint" id="reachHint">How far signal may move. Lower: more gain and loss in place. Higher: more sideways flow.</p>
+      <div class="row"><label for="density">Line density</label><output id="densityOut"></output><input type="range" id="density" min="0.5" max="2" step="0.05"></div>
+      <div class="row"><label for="weight">Line weight</label><output id="weightOut"></output><input type="range" id="weight" min="0.5" max="2.5" step="0.05"></div>
+      <div class="row"><label for="minChange">Hide weak changes</label><output id="minChangeOut"></output><input type="range" id="minChange" min="0.01" max="0.3" step="0.01"></div>
+    </section>
+    <section>
       <h2>Grid</h2>
       <div class="row"><label for="bins">Bins</label><output id="binsOut"></output><button type="button" class="auto" id="binsAuto">Auto</button>
         <input type="range" id="bins" min="15" max="200" step="1"></div>
       <div class="row inline"><label for="binSize">Bin size (bp)</label><input type="number" id="binSize" min="1" step="1"></div>
-      <div class="row"><label for="layers">Layers</label><output id="layersOut"></output><button type="button" class="auto" id="layersAuto">Auto</button>
+      <div class="row" data-for="arrows"><label for="layers">Layers</label><output id="layersOut"></output><button type="button" class="auto" id="layersAuto">Auto</button>
         <input type="range" id="layers" min="2" max="20" step="1"></div>
-      <div class="row"><label for="max">Signal at top layer</label><output id="maxOut"></output><button type="button" class="auto" id="maxAuto">Auto</button>
+      <div class="row"><label for="max" id="maxLabel"></label><output id="maxOut"></output><button type="button" class="auto" id="maxAuto">Auto</button>
         <input type="range" id="max" min="-100" max="30" step="1"></div>
       <div class="row inline"><label for="maxNum">Exact value</label><input type="number" id="maxNum" min="0" step="any"></div>
     </section>
     <section>
       <h2>Look</h2>
-      <div class="row"><label for="arrow">Arrow size</label><output id="arrowOut"></output><input type="range" id="arrow" min="0.5" max="2" step="0.05"></div>
+      <div class="row" data-for="arrows"><label for="arrow">Arrow size</label><output id="arrowOut"></output><input type="range" id="arrow" min="0.5" max="2" step="0.05"></div>
       <div class="row"><label for="height">Panel height</label><output id="heightOut"></output><input type="range" id="height" min="0.5" max="2" step="0.05"></div>
       <div class="row inline"><label for="smooth">Signal lines</label><select id="smooth"><option value="bin">Smooth</option><option value="none">Every base</option></select></div>
-      <label class="check"><input type="checkbox" id="envelope"> Shape behind the arrows</label>
+      <label class="check"><input type="checkbox" id="envelope"> Signal shape in the background</label>
       <label class="check"><input type="checkbox" id="tracks"> Signal panel</label>
       <label class="check" id="genesRow"><input type="checkbox" id="genes"> Genes</label>
       <div class="row"><label for="title">Title</label><input type="text" id="title" spellcheck="false"></div>
     </section>
-    <section>
+    <section data-for="arrows">
       <h2>Calculation</h2>
       <label class="check"><input type="checkbox" id="legacy"> As in v0.2.0 (published figures)</label>
     </section>

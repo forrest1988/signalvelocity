@@ -54,7 +54,9 @@ signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO \
 
 ![The interactive viewer](docs/img/example_viewer_H3K4me3.png)
 
-- Sliders for bins, layers, signal scale, arrow size and panel height redraw the plot at once.
+- **Arrows | Flow** switches between the published arrows and the [flow style](#flow-style).
+- Sliders redraw the plot at once: bins, signal scale and panel height; layers and arrow size for arrows; reach, line
+  density, line weight and hiding weak changes for flow.
 - Drag the plot to move along the genome; Ctrl (⌘) + scroll or the buttons to zoom; hover a bin to read its values.
 - **Command for this view** is the `signalvelocity` call that draws the same plot as PDF/PNG with all tables.
   **Save SVG** and **Save PNG** save what you see (genes included).
@@ -63,7 +65,33 @@ signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO \
   side, and the full paths of the two input files.
 - With a BED file, one page holds all regions. `--genes` (GTF or BED, optional) is for the viewer only.
 
-The arrows are calculated in the browser by a port of the Python code; the tests check that both give the same values.
+Arrows and flow are calculated in the browser by a port of the Python code; the tests check that both give the same values.
+
+## Flow style
+
+`--style flow` draws lines that follow the signal, similar to the stream plots of RNA velocity, instead of one arrow
+per bin and layer:
+
+```bash
+signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO --style flow
+```
+
+![Arrows and flow for four simulated changes](docs/img/example_flow_simulated.png)
+
+Lines that sink (blue) mark lost signal and lines that rise (red) mark gained signal. A line that runs sideways from
+blue to red marks signal that is better explained by movement. Growth or loss in place gives nearly vertical lines.
+
+| What | Default | Override |
+|---|---|---|
+| Reach: how far signal may move before separate loss and gain become the simpler explanation | a tenth of the region | `--reach BP` |
+| Number of lines | 1 | `--line-density 1.5` |
+| Line width | 1 (thicker = stronger change) | `--line-weight 1.5` |
+| Weakest change that gets a line | 4% of the maximum | `--min-change 0.1` |
+
+**How to read it.** The flow is a different calculation from the published arrows, which remain the default. It shows
+the *simplest explanation* of the change, not proof that the same molecules moved. **Reach** decides how much is
+explained by movement, so state it with the figure and check that the conclusion holds for a shorter and a longer
+reach (the viewer has a slider).
 
 ## Choosing the grid
 
@@ -102,6 +130,8 @@ be reproduced or a choice pinned.
 -n/--bins N | -s/--bin-size BP
 -l/--layers N
 --max VALUE              signal represented by all layers together
+--style arrows|flow      flow: lines instead of arrows; --reach BP  --line-density X
+                         --line-weight X  --min-change FRACTION
 --smooth bin|none|BP     sliding mean before drawing the fused shape and track lines
                          (default 'bin': one bin wide, i.e. what the arrows see)
 --envelope fill|line|none   fused shape behind the arrows
@@ -121,6 +151,7 @@ Run `signalvelocity --help` for the full list.
 | `PREFIX.velocity.pdf/.png/.svg` | the figure (PDF/SVG text stays editable in Inkscape/Illustrator) |
 | `PREFIX.bins.bed` | the displayed bins |
 | `PREFIX.vectors.tsv` | per bin and layer: both signals, layer fills, horizontal (H) and vertical (V) arrow components |
+| `PREFIX.flow.tsv` | with `--style flow`, instead of the vectors, per bin: both signals; `moved` and `in_place`, the two parts of B − A; `flux`, the signal carried past the bin (signal × bp, positive = to the right) |
 | `PREFIX.params.json` | inputs, region, displayed and fetched spans, bin size, layers, maximum, kernel, notes, command |
 
 ## With gene structure: a pyGenomeTracks track
@@ -155,6 +186,8 @@ Two other views are available when writing the INI:
 Setting `number_of_bins` on a bigWig track does not give the same values: pyGenomeTracks leaves
 bases without data out of the mean, while the arrows count them as 0.
 
+Add `--style flow` (and `--reach BP`) to the `ini` command for the flow style.
+
 Already have an INI? `signalvelocity-tracks ini -a WT.bw -b KO.bw --base old.ini -o new.ini`
 adds the velocity track below the two compared bigWigs and keeps everything else. Or write
 the section by hand:
@@ -171,6 +204,7 @@ height = 5
 label_a = WT
 label_b = KO
 # optional: number_of_bins or bin_size, layers, max_value (defaults as in the table above)
+# style = flow, with reach (bp), line_density, line_weight, min_change
 # envelope = fill|line|none, smooth = bin|none|<bp>, kernel = corrected|v0.2.0
 # color, negative_color, show_layer_grid, show_legend, show_data_range, orientation = inverted
 ```
@@ -204,6 +238,18 @@ Data Fig. 2:
 
 The horizontal kernel reaches 5 bins to each side, so a bin needs 5 bins of context on each
 side. That's why the flanks are fetched automatically and never drawn.
+
+### Flow
+
+Step 1 is the same, with wider hidden flanks (twice the reach). There are no layers. With *D* = B − A per bin, the
+change is split into a flux *J* along the genome and a gain or loss in place *S*, so that d*J*/d*x* = *S* − *D*. Of all
+solutions the model takes the one that minimises
+
+&nbsp;&nbsp;&nbsp;&nbsp;Σ *J*² / ρ + reach² · Σ *S*² / ρ, with ρ = (A + B) / 2 plus 2% of the maximum,
+
+a linearised form of unbalanced optimal transport. Movement over distances well below the reach is cheap; beyond it,
+loss here and gain there is cheaper. A line at height *y* moves sideways with *J* / ρ and up or down with *y* · *D* / ρ,
+so it always sinks where signal is lost and rises where it is gained. Width shows the strength of the change.
 
 ## Changes from v0.2.0 and reproducing published figures
 
@@ -258,11 +304,12 @@ src/signalvelocity/
   pipeline.py   region -> bins -> signal -> field -> figure + tables
   tracks.py     regions, bin plans, bigWig/bedGraph reading
   engine.py     layering and arrow components (vectorised; legacy switch)
+  flow.py       flow style: transport model and flow lines
   plotting.py   figure layout and style
   viewer.py     interactive viewer page (viewer_assets/: page, style, engine.js = port of the calculation)
   genes.py      gene models for the viewer
   core.py       v0.2.0 implementation, kept as the reference
-tests/          engine, track, CLI, pyGenomeTracks and viewer tests (viewer: needs Node.js, else partly skipped); v0.2.0 demo inputs and expected outputs
+tests/          engine, flow, track, CLI, pyGenomeTracks and viewer tests (viewer: needs Node.js, else partly skipped); v0.2.0 demo inputs and expected outputs
 docs/           changelog, figures
 ```
 

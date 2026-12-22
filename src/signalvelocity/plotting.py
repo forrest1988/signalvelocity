@@ -13,9 +13,12 @@ from dataclasses import dataclass
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import rcParams
+from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, MaxNLocator
+
+from .flow import Tracer, arrow_heads, pieces
 
 STYLE = {
     "gain": "#d6303b",        # more signal in B
@@ -28,6 +31,7 @@ STYLE = {
     "track_a": "#8c939d",
     "track_b": "#1d1f23",
     "band_alpha": 0.28,
+    "flow_neutral": "#8b929c",   # flow line where the signal does not change
 }
 FONT_FAMILY = ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"]  # TrueType first (editable PDF)
 
@@ -131,6 +135,46 @@ def _step_xy(x, y, res):
     return np.append(x, x[-1] + res), np.append(y, y[-1])
 
 
+def draw_envelope(ax, sig, envelope):
+    if envelope != "none" and sig is not None:
+        ex, ey = _step_xy(sig.bp_x, np.maximum(sig.bp_a, sig.bp_b), sig.bp_res)
+        if envelope == "fill":
+            ax.fill_between(ex, 0, ey, step="post", color=STYLE["envelope"], lw=0, zorder=0)
+        ax.step(ex, ey, where="post", color=STYLE["envelope_edge"], lw=0.5, zorder=0.6)
+
+
+def draw_flow(ax, flow, plan, sig, geom, max_value, envelope="fill", density=1.0, weight=1.0,
+              cut=0.04, gain=None, loss=None):
+    """Fused shape and flow lines on ``ax`` (see flow.py). Returns the number of lines."""
+    draw_envelope(ax, sig, envelope)
+    tr = Tracer(flow, plan, sig, max_value, geom.y_top, geom.axis_width, geom.velocity_height,
+                density=density, cut=cut)
+    to_data = np.array([tr.bp, geom.y_top / geom.velocity_height])
+    offset = np.array([plan.disp_start, 0.0])
+    mid, ends = np.array(to_rgba(STYLE["flow_neutral"])), {
+        True: np.array(to_rgba(gain or STYLE["gain"])), False: np.array(to_rgba(loss or STYLE["loss"]))}
+
+    def colour(c):
+        return mid + abs(c) * (ends[c > 0] - mid)
+
+    segs, cols, widths, heads, head_cols = [], [], [], [], []
+    lines = tr.lines()
+    for line in lines:
+        xy, st = np.array(line) * to_data + offset, tr.styles(line)
+        for i, j in pieces(st):
+            segs.append(xy[i:j + 1])
+            cols.append(colour(st[i][0]))
+            widths.append(st[i][1] * weight)
+        for i, tri in arrow_heads(line, 0.075 * math.sqrt(weight)):
+            heads.append(np.array(tri) * to_data + offset)
+            head_cols.append(colour(st[i][0]))
+    ax.add_collection(LineCollection(segs, colors=cols, linewidths=widths, capstyle="round",
+                                     zorder=3), autolim=False)
+    ax.add_collection(PolyCollection(heads, facecolors=head_cols, edgecolors="none", zorder=3.1),
+                      autolim=False)
+    return len(lines)
+
+
 def draw_field(ax, field, plan, sig, geom, envelope="fill", grid=True, gain=None, loss=None):
     """Fused shape, layer grid and arrows on ``ax``; axis limits must already be set.
 
@@ -148,11 +192,7 @@ def draw_field(ax, field, plan, sig, geom, envelope="fill", grid=True, gain=None
     rgba = arrow_colors(field.V, gain, loss)
     keep = rgba[:, 3] > 0.02                           # fully transparent arrows add nothing
 
-    if envelope != "none" and sig is not None:
-        ex, ey = _step_xy(sig.bp_x, np.maximum(sig.bp_a, sig.bp_b), sig.bp_res)
-        if envelope == "fill":
-            ax.fill_between(ex, 0, ey, step="post", color=STYLE["envelope"], lw=0, zorder=0)
-        ax.step(ex, ey, where="post", color=STYLE["envelope_edge"], lw=0.5, zorder=0.6)
+    draw_envelope(ax, sig, envelope)
     if grid:
         for kk in range(1, L + 1):
             ax.axhline(kk * step, color=STYLE["grid"], lw=0.45, zorder=0.5)
@@ -162,10 +202,16 @@ def draw_field(ax, field, plan, sig, geom, envelope="fill", grid=True, gain=None
               headwidth=3.2, headlength=4.0, headaxislength=3.6, minlength=0.0)
 
 
-def draw_velocity(ax, field, plan, sig, geom, envelope="fill", grid=True):
+def draw_velocity(ax, field, plan, sig, geom, envelope="fill", grid=True, flow=None,
+                  flow_look=None):
+    """Arrows of ``field``, or the lines of ``flow`` when given (``flow_look``: draw_flow options)."""
     ax.set_xlim(plan.disp_start, plan.disp_end)
     ax.set_ylim(0, geom.y_top)
-    draw_field(ax, field, plan, sig, geom, envelope=envelope, grid=grid)
+    if flow is None:
+        draw_field(ax, field, plan, sig, geom, envelope=envelope, grid=grid)
+    else:
+        draw_flow(ax, flow, plan, sig, geom, field.max_value, envelope=envelope,
+                  **(flow_look or {}))
     ax.set_xlim(plan.disp_start, plan.disp_end)
     ax.set_ylim(0, geom.y_top)
     ax.spines[["top", "right"]].set_visible(False)
@@ -198,7 +244,7 @@ def draw_tracks(ax, plan, sig, labels):
 
 
 def velocity_figure(field, plan, sig, labels, geom, show_tracks=True, envelope="fill",
-                    title=None, subtitle=None, track_height=0.95):
+                    title=None, subtitle=None, track_height=0.95, flow=None, flow_look=None):
     apply_style()
     ht = track_height if show_tracks else 0.0
     fig_h = TITLE_H + geom.velocity_height + (GAP_H + ht if show_tracks else 0) + BOTTOM_H
@@ -214,7 +260,7 @@ def velocity_figure(field, plan, sig, labels, geom, show_tracks=True, envelope="
         ax_t = fig.add_axes(box(y, ht))
         y += ht + GAP_H
     ax_v = fig.add_axes(box(y, geom.velocity_height), sharex=ax_t)
-    draw_velocity(ax_v, field, plan, sig, geom, envelope=envelope)
+    draw_velocity(ax_v, field, plan, sig, geom, envelope=envelope, flow=flow, flow_look=flow_look)
     if show_tracks:
         draw_tracks(ax_t, plan, sig, labels)
         ax_bottom = ax_t

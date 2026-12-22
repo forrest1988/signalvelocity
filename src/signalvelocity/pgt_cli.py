@@ -101,7 +101,8 @@ def velocity_section(a):
 
 def _grid_options(a):
     return [("number_of_bins", a.bins), ("bin_size", a.bin_size), ("layers", a.layers),
-            ("max_value", a.max), ("kernel", "v0.2.0" if a.legacy else None)]
+            ("max_value", a.max), ("kernel", "v0.2.0" if a.legacy else None),
+            ("style", "flow" if a.style == "flow" else None), ("reach", a.reach)]
 
 
 def _section(name, opts):
@@ -173,6 +174,10 @@ def ini_main(argv):
     p.add_argument("-l", "--layers", type=int)
     p.add_argument("--max", type=float, help="signal value at the top layer")
     p.add_argument("--legacy", action="store_true", help="exact v0.2.0 behaviour")
+    p.add_argument("--style", choices=["arrows", "flow"], default="arrows",
+                   help="flow: lines for signal that moves and signal gained or lost in place")
+    p.add_argument("--reach", type=int, help="flow: how far signal may move, in bp [default: a "
+                                             "tenth of the plotted region]")
     low = p.add_mutually_exclusive_group()
     low.add_argument("--steps", action="store_true",
                      help="new INI: draw both signals as steps with exactly the bin values the "
@@ -187,6 +192,10 @@ def ini_main(argv):
     for f in (a.track_a, a.track_b, a.genes, a.base):
         if f and not os.path.isfile(f):
             p.error(f"file not found: {f}")
+    if a.style == "flow" and a.legacy:
+        p.error("--style flow and --legacy exclude each other")
+    if a.reach is not None and (a.style != "flow" or a.reach < 1):
+        p.error("--reach needs --style flow and a value of at least 1 bp")
     if a.base:
         if a.full_resolution or a.steps:
             p.error("--steps and --full-resolution apply to a new INI; the --base INI keeps its "

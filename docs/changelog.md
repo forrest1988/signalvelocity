@@ -42,6 +42,12 @@ Newest first.
   command that reproduces the view. The calculation is ported to JavaScript (`viewer_assets/engine.js`) and
   tested against the Python code.
 
+- Flow style: `--style flow` draws evenly spaced lines instead of arrows, from a new model that splits the change into
+  signal moving along the genome and signal gained or lost in place (`flow.py`, linearised unbalanced optimal
+  transport). `--reach`, `--line-density`, `--line-weight` and `--min-change` tune it; `*.flow.tsv` holds the numbers.
+  Also in the viewer (Arrows | Flow switch with its own sliders) and in the pyGenomeTracks track (`style = flow`,
+  `ini --style flow`). Arrows stay the default and are unchanged.
+
 ### Changed
 - `--panel-height` is used as given (values outside 0.9-5 in were clipped before).
 

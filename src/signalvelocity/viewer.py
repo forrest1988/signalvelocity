@@ -64,7 +64,9 @@ def _initial(s: Settings) -> dict:
             "bins": s.bins or s.target_bins, "binSize": s.bin_size or 0, "layers": s.layers or 0,
             "max": s.max_value or 0, "legacy": s.legacy, "envelope": s.envelope,
             "smooth": str(s.smooth), "tracks": s.show_tracks, "title": s.title or "",
-            "genes": True, "arrow": 1, "height": 1}
+            "genes": True, "arrow": 1, "height": 1,
+            "style": s.style, "reach": s.reach or 0, "density": s.line_density,
+            "weight": s.line_weight, "minChange": s.min_change}
 
 
 def _asset(name: str) -> str:
