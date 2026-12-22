@@ -5,6 +5,8 @@ Newest first.
 ## 0.3.0.dev0 (unreleased, development branch `dev/v0.3-easy-cli`)
 
 ### Added
+- `docs/examples/`: eight regions from five public GEO datasets as interactive pages and PNG figures (arrows and
+  flow), with accession numbers; `make_examples.py` rebuilds them from GEO.
 - One-command interface: `signalvelocity -a A.bw -b B.bw -r chr:start-end`. Reads bigWig
   or bedGraph directly, so the bigwigCompare pre-binning step is no longer needed.
 - Hidden flank bins (5 per side, what the kernel needs) are read automatically beyond the
