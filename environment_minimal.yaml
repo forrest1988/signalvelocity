@@ -8,5 +8,7 @@ dependencies:
   - matplotlib
   - pybigwig
   - pytest
+  # optional: velocity track inside pyGenomeTracks figures (signalvelocity-tracks)
+  - pygenometracks>=3.8
   # deepTools is only needed for the v0.2.0 bedGraph-preparation step (bigwigCompare)
   - deeptools>=3.4.0

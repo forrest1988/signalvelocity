@@ -23,9 +23,11 @@ classifiers = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+tracks = ["pyGenomeTracks>=3.8"]   # velocity track inside pyGenomeTracks figures
 
 [project.scripts]
 signalvelocity = "signalvelocity.cli:main"
+signalvelocity-tracks = "signalvelocity.pgt_cli:main"
 
 [project.urls]
 Homepage = "https://github.com/forrest1988/signalvelocity"

@@ -86,6 +86,9 @@ def compute(track_a: Track, track_b: Track, region: Region, s: Settings):
         "display_smoothing_bp": sig.smooth_bp,
         "notes": plan.notes + sig.warnings,
     }
+    if s.envelope != "none" and np.maximum(sig.bp_a, sig.bp_b).max() > vmax * 1.5:
+        params["notes"].append("the fused shape exceeds 1.5x the scaling maximum and is "
+                               "clipped at the top of the velocity panel")
     return plan, sig, fld, params
 
 
@@ -101,9 +104,6 @@ def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Sett
     params.update({"arrow_width_in": round(geom.arrow_width, 5),
                    "arrow_scale": round(geom.arrow_scale, 4),
                    "figure_width_in": s.fig_width})
-    if env_max and env_max > fld.max_value * 1.5:
-        params["notes"].append("per-base summit exceeds 1.5x the binned maximum; the "
-                               "fused shape is clipped at the top of the velocity panel")
     subtitle = (f"{region}  ·  {plan.bin_size:,} bp bins × {plan.n_bins}  ·  "
                 f"{fld.layers} layers of {fld.step:.3g}"
                 + ("  ·  v0.2.0 legacy mode" if s.legacy else ""))

@@ -26,6 +26,15 @@ Newest first.
   Extended Data Fig. 2 toy example, legacy equivalence, kernel symmetry, flank
   sufficiency, binning, bedGraph handling, CLI).
 
+- pyGenomeTracks track type `signal_velocity` (`SignalVelocityTrack.py`) and the
+  `signalvelocity-tracks` command: pyGenomeTracks with the track loaded, `ini` to write an INI or
+  add the track to an existing one, `register`/`unregister` for the plain `pyGenomeTracks`
+  command. Optional dependency (`pip install .[tracks]`). Arrows are identical to the
+  `signalvelocity` command and follow inverted axes.
+
+### Changed
+- `--panel-height` is used as given (values outside 0.9-5 in were clipped before).
+
 ### Fixed (default mode; `--legacy` keeps the v0.2.0 behaviour)
 - Horizontal kernel typo in `core.getH`: one condition-2 term (two layers above, two bins
   left) was divided by 8 instead of 64.

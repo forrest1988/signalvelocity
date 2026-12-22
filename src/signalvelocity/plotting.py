@@ -87,16 +87,20 @@ class Geometry:
 
 def make_geometry(n_bins, layers, max_value, envelope_max, fig_width=7.5,
                   arrow_width=None, arrow_scale=None, velocity_height=None,
-                  max_envelope_ratio=1.5) -> Geometry:
-    aw = fig_width - MARGIN_L - MARGIN_R
+                  max_envelope_ratio=1.5, axis_width=None) -> Geometry:
+    """Arrow and row sizes for a panel; ``axis_width`` (inches) overrides ``fig_width``.
+
+    The automatic panel height is kept within 0.9-5 in; an explicit
+    ``velocity_height`` is used as given.
+    """
+    aw = axis_width or fig_width - MARGIN_L - MARGIN_R
     p = aw / n_bins
     y_top = max_value * 1.06
     if envelope_max and envelope_max > max_value:
         y_top = min(envelope_max, max_value * max_envelope_ratio) * 1.04
     frac_layers = max_value / y_top   # share of the panel height taken by the layers
     r = ROW_TO_COL * p
-    hv = velocity_height or layers * r / frac_layers
-    hv = float(np.clip(hv, 0.9, 5.0))
+    hv = velocity_height or float(np.clip(layers * r / frac_layers, 0.9, 5.0))
     r = hv * frac_layers / layers
     unit = min(p, r / ROW_TO_COL)
     return Geometry(fig_width=fig_width, axis_width=aw, col_pitch=p, row_pitch=r,
@@ -106,10 +110,11 @@ def make_geometry(n_bins, layers, max_value, envelope_max, fig_width=7.5,
                     y_top=y_top)
 
 
-def arrow_colors(V):
+def arrow_colors(V, gain=None, loss=None):
     v = np.ravel(V)
     rgba = np.zeros((v.size, 4))
-    rgba[:, :3] = np.where(v[:, None] >= 0, to_rgba(STYLE["gain"])[:3], to_rgba(STYLE["loss"])[:3])
+    rgba[:, :3] = np.where(v[:, None] >= 0, to_rgba(gain or STYLE["gain"])[:3],
+                           to_rgba(loss or STYLE["loss"])[:3])
     rgba[:, 3] = np.clip(np.abs(v) / ALPHA_RAMP, 0, 1)
     return rgba
 
@@ -126,14 +131,21 @@ def _step_xy(x, y, res):
     return np.append(x, x[-1] + res), np.append(y, y[-1])
 
 
-def draw_velocity(ax, field, plan, sig, geom, envelope="fill", grid=True):
+def draw_field(ax, field, plan, sig, geom, envelope="fill", grid=True, gain=None, loss=None):
+    """Fused shape, layer grid and arrows on ``ax``; axis limits must already be set.
+
+    Quiver directions are screen directions, so they are mirrored when an axis is
+    inverted: a horizontal arrow always points to the genomic side where the change
+    is larger, and an upward vector always points towards higher signal.
+    """
     L, step = field.layers, field.step
     x = plan.bin_centers()
     k = (L - 1 - np.arange(L))                        # layer index from the bottom
     Y = np.repeat(((k + 0.5) * step)[:, None], x.size, axis=1)
     X = np.repeat(x[None, :], L, axis=0)
-    U, V = field.H, field.V
-    rgba = arrow_colors(V)
+    U = -field.H if ax.xaxis_inverted() else field.H
+    V = -field.V if ax.yaxis_inverted() else field.V
+    rgba = arrow_colors(field.V, gain, loss)
     keep = rgba[:, 3] > 0.02                           # fully transparent arrows add nothing
 
     if envelope != "none" and sig is not None:
@@ -148,6 +160,12 @@ def draw_velocity(ax, field, plan, sig, geom, envelope="fill", grid=True):
               color=rgba[keep], units="inches", width=geom.arrow_width,
               scale=geom.arrow_scale, pivot="mid", angles="uv", zorder=3,
               headwidth=3.2, headlength=4.0, headaxislength=3.6, minlength=0.0)
+
+
+def draw_velocity(ax, field, plan, sig, geom, envelope="fill", grid=True):
+    ax.set_xlim(plan.disp_start, plan.disp_end)
+    ax.set_ylim(0, geom.y_top)
+    draw_field(ax, field, plan, sig, geom, envelope=envelope, grid=grid)
     ax.set_xlim(plan.disp_start, plan.disp_end)
     ax.set_ylim(0, geom.y_top)
     ax.spines[["top", "right"]].set_visible(False)

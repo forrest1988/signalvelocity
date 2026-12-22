@@ -97,6 +97,54 @@ Run `signalvelocity --help` for the full list.
 | `PREFIX.vectors.tsv` | per bin and layer: both signals, layer fills, horizontal (H) and vertical (V) arrow components |
 | `PREFIX.params.json` | inputs, region, displayed and fetched spans, bin size, layers, maximum, kernel, notes, command |
 
+## With gene structure: a pyGenomeTracks track
+
+The velocity plot is also a track type for
+[pyGenomeTracks](https://pygenometracks.readthedocs.io), so it can be stacked with genes,
+peaks, bigWigs, Hi-C and anything else pyGenomeTracks draws. The track is part of this
+package; SignalVelocity itself does not need pyGenomeTracks.
+
+![H3K4me3 at FXN with gene structure](docs/img/example_pygenometracks_H3K4me3.png)
+
+```bash
+conda install -c bioconda pygenometracks        # once, in the same environment
+
+# write an INI: velocity track, both signals, genes, coordinates
+signalvelocity-tracks ini -a WT.bw -b KO.bw --labels WT KO --genes gencode.gtf.gz \
+    --region chr9:69035000-69039600 -o tracks.ini
+# draw it; all pyGenomeTracks options work
+signalvelocity-tracks --tracks tracks.ini --region chr9:69035000-69039600 -o figure.pdf
+```
+
+Already have an INI? `signalvelocity-tracks ini -a WT.bw -b KO.bw --base old.ini -o new.ini`
+adds the velocity track below the two compared bigWigs and keeps everything else. Or write
+the section by hand:
+
+```ini
+[signal velocity]
+# A, reference
+file = WT.bw
+# B; red = higher in B
+second_file = KO.bw
+file_type = signal_velocity
+title = KO vs WT
+height = 5
+label_a = WT
+label_b = KO
+# optional: number_of_bins or bin_size, layers, max_value (defaults as in the table above)
+# envelope = fill|line|none, smooth = bin|none|<bp>, kernel = corrected|v0.2.0
+# color, negative_color, show_layer_grid, show_legend, show_data_range, orientation = inverted
+```
+
+pyGenomeTracks cannot discover tracks from other packages, so its own command does not know
+`signal_velocity`. `signalvelocity-tracks` is pyGenomeTracks with the track loaded. To make the plain
+`pyGenomeTracks` command of an environment accept it, run `signalvelocity-tracks register` once; this
+writes one small file into that pyGenomeTracks installation (`unregister` removes it, and updating
+pyGenomeTracks may too).
+
+Same tracks, region, bins and layers give the same arrows as the `signalvelocity` command (tested).
+With `--decreasingXAxis` or `orientation = inverted` the arrows are mirrored with the axis.
+
 ## How it works
 
 As in Brandon et al. (*Nat Cell Biol* 2026), Methods "Velocity plots" and Extended
@@ -166,12 +214,14 @@ pytest tests
 ```
 src/signalvelocity/
   cli.py        command line (v0.3 and v0.2.0 interfaces)
+  pgt_cli.py    signalvelocity-tracks: pyGenomeTracks with the velocity track, INI writer
+  SignalVelocityTrack.py   the pyGenomeTracks track class
   pipeline.py   region -> bins -> signal -> field -> figure + tables
   tracks.py     regions, bin plans, bigWig/bedGraph reading
   engine.py     layering and arrow components (vectorised; legacy switch)
   plotting.py   figure layout and style
   core.py       v0.2.0 implementation, kept as the reference
-tests/          engine, track and CLI tests; v0.2.0 demo inputs and expected outputs
+tests/          engine, track, CLI and pyGenomeTracks tests; v0.2.0 demo inputs and expected outputs
 docs/           changelog, figures
 ```
 
