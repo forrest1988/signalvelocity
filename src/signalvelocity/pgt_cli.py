@@ -110,11 +110,12 @@ def _section(name, opts):
 
 
 def pair_section(a, la, lb):
-    """Both signals in the bins of the arrows; the grid options repeat the velocity track's."""
-    return _section("signals in the same bins", [
+    """Both signals on the velocity track's y axis; the grid options repeat that track's."""
+    return _section("signals", [
         ("file", os.path.abspath(a.track_a)), ("second_file", os.path.abspath(a.track_b)),
         ("file_type", "signal_velocity_pair"), ("title", f"{la} (grey), {lb} (black)"),
-        ("height", 2), ("label_a", la), ("label_b", lb)] + _grid_options(a))
+        ("height", 2), ("label_a", la), ("label_b", lb),
+        ("line_shape", "bins" if a.steps else "smooth")] + _grid_options(a))
 
 
 def full_resolution_sections(a, la, lb):
@@ -133,7 +134,7 @@ def full_resolution_sections(a, la, lb):
 
 
 def new_ini(a):
-    """Velocity track, both signals (by default in the same bins), genes and coordinates."""
+    """Velocity track, both signals (by default as smooth as its grey shape), genes and coordinates."""
     la, lb = a.labels or (_default_label(a.track_a), _default_label(a.track_b))
     text = velocity_section(a)
     text += (full_resolution_sections if a.full_resolution else pair_section)(a, la, lb)
@@ -172,9 +173,13 @@ def ini_main(argv):
     p.add_argument("-l", "--layers", type=int)
     p.add_argument("--max", type=float, help="signal value at the top layer")
     p.add_argument("--legacy", action="store_true", help="exact v0.2.0 behaviour")
-    p.add_argument("--full-resolution", action="store_true",
-                   help="new INI: draw both signals as ordinary bigWig tracks (~700 points, "
-                        "shows single-base spikes) instead of in the bins of the arrows")
+    low = p.add_mutually_exclusive_group()
+    low.add_argument("--steps", action="store_true",
+                     help="new INI: draw both signals as steps with exactly the bin values the "
+                          "arrows are computed from, instead of smooth lines")
+    low.add_argument("--full-resolution", action="store_true",
+                     help="new INI: draw both signals as ordinary bigWig tracks (~700 points, "
+                          "shows single-base spikes) instead of smooth lines")
     p.add_argument("--region", help="region(s) you will plot, for a new INI: copies the genes "
                                     "there to a small file (pyGenomeTracks needs minutes for a "
                                     "whole-genome GTF); one y scale with --full-resolution")
@@ -183,8 +188,9 @@ def ini_main(argv):
         if f and not os.path.isfile(f):
             p.error(f"file not found: {f}")
     if a.base:
-        if a.full_resolution:
-            p.error("--full-resolution applies to a new INI; the --base INI keeps its own tracks")
+        if a.full_resolution or a.steps:
+            p.error("--steps and --full-resolution apply to a new INI; the --base INI keeps its "
+                    "own tracks")
         if a.genes:
             p.error("--genes applies to a new INI; the --base INI keeps its own annotation")
         with open(a.base) as fh:

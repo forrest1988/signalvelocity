@@ -15,7 +15,7 @@ from matplotlib.lines import Line2D
 from pygenometracks.tracks.GenomeTrack import GenomeTrack
 
 from .pipeline import Settings, compute
-from .plotting import STYLE, draw_field, make_geometry
+from .plotting import STYLE, _step_xy, draw_field, make_geometry
 from .tracks import Region, Track
 
 import numpy as np
@@ -171,7 +171,11 @@ show_data_range = true
 
 
 class SignalVelocityPairTrack(SignalVelocityTrack):
-    """Both signals as lines, with exactly the bin values the arrows are computed from.
+    """Both signals as lines, on the y axis of the velocity track.
+
+    By default the sliding means whose maximum is the grey shape behind the arrows; with
+    ``line_shape = bins`` exactly the bin values the arrows are computed from. The two agree
+    at the bin centres, but a narrow peak across a bin edge is lower in the bins.
 
     A pyGenomeTracks bigwig track with the same number of bins would differ: its bin mean
     skips bases without data and may use approximate zoom levels, while the arrows count
@@ -179,7 +183,7 @@ class SignalVelocityPairTrack(SignalVelocityTrack):
     """
     TRACK_TYPE = "signal_velocity_pair"
     OPTIONS_TXT = GenomeTrack.OPTIONS_TXT + f"""
-# Signals of both conditions, averaged in the same bins as a signal_velocity track.
+# Signals of both conditions, at the resolution of a signal_velocity track.
 # Give file, second_file, number_of_bins/bin_size, layers, max_value, envelope, smooth
 # and kernel the same values as in that track: the bins and the y axis are then equal.
 file_type = {TRACK_TYPE}
@@ -189,11 +193,16 @@ file_type = {TRACK_TYPE}
 color = {STYLE['track_a']}
 second_color = {STYLE['track_b']}
 line_width = 1
+# smooth: the sliding means whose maximum is the grey shape of the signal_velocity track
+# bins: the bin values the arrows are computed from, as steps
+line_shape = smooth
 """
     DEFAULTS_PROPERTIES = {**SignalVelocityTrack.DEFAULTS_PROPERTIES, "height": 2.0,
                            "color": STYLE["track_a"], "second_color": STYLE["track_b"],
-                           "line_width": 1.0}
-    STRING_PROPERTIES = SignalVelocityTrack.STRING_PROPERTIES + ["second_color"]
+                           "line_width": 1.0, "line_shape": "smooth"}
+    POSSIBLE_PROPERTIES = {**SignalVelocityTrack.POSSIBLE_PROPERTIES,
+                           "line_shape": ["smooth", "bins"]}
+    STRING_PROPERTIES = SignalVelocityTrack.STRING_PROPERTIES + ["second_color", "line_shape"]
     FLOAT_PROPERTIES = {**SignalVelocityTrack.FLOAT_PROPERTIES, "line_width": [0, np.inf]}
 
     def set_properties_defaults(self):
@@ -209,9 +218,15 @@ line_width = 1
         disp = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
         a, b = sig.binned_a[disp], sig.binned_b[disp]
         edges = plan.disp_start + plan.bin_size * np.arange(plan.n_bins + 1)
+        if p["line_shape"] == "smooth":
+            a, b = sig.bp_a, sig.bp_b
         xlim = ax.get_xlim()
         for v, c, z in ((a, p["color"], 2), (b, p["second_color"], 2.1)):
-            ax.step(edges, np.append(v, v[-1]), where="post", color=c, lw=p["line_width"], zorder=z)
+            if p["line_shape"] == "smooth":
+                x, y = _step_xy(sig.bp_x, v, sig.bp_res)
+            else:
+                x, y = edges, np.append(v, v[-1])
+            ax.step(x, y, where="post", color=c, lw=p["line_width"], zorder=z)
         ax.set_xlim(xlim)
         # y axis of the velocity track, raised only if a user maximum would cut the lines
         self.set_ylim(ax, max(self.geometry(ax, plan, sig, field).y_top,

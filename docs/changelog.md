@@ -32,9 +32,10 @@ Newest first.
   command. Optional dependency (`pip install .[tracks]`). Arrows are identical to the
   `signalvelocity` command and follow inverted axes.
 
-- pyGenomeTracks track type `signal_velocity_pair`: both signals with the bin values and y axis of the
-  velocity track. `signalvelocity-tracks ini` uses it for the lower panel; `--full-resolution` gives
-  ordinary bigWig tracks.
+- pyGenomeTracks track type `signal_velocity_pair`, the lower panel written by `signalvelocity-tracks ini`:
+  both signals on the y axis of the velocity track, by default as the smooth lines whose maximum is the
+  grey shape (`line_shape = smooth`). `ini --steps` (`line_shape = bins`) gives the exact bin values of
+  the arrows, `--full-resolution` ordinary bigWig tracks.
 
 ### Changed
 - `--panel-height` is used as given (values outside 0.9-5 in were clipped before).

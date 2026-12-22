@@ -116,9 +116,16 @@ signalvelocity-tracks ini -a WT.bw -b KO.bw --labels WT KO --genes gencode.gtf.g
 signalvelocity-tracks --tracks tracks.ini --region chr9:69035000-69039600 -o figure.pdf
 ```
 
-The lower panel (`file_type = signal_velocity_pair`) shows both signals averaged in the bins the arrows
-are computed from, on the same y axis. `ini --full-resolution` draws ordinary bigWig tracks instead: these
-show single-base spikes (e.g. PRO-seq), so their maximum can be much higher than that of the arrow panel.
+The lower panel (`file_type = signal_velocity_pair`) shows both signals on the y axis of the arrow panel, as
+smooth lines: a sliding mean one bin wide. The grey shape behind the arrows is the higher of these two lines.
+Two other views are available when writing the INI:
+
+- `ini --steps` (`line_shape = bins`) draws exactly the bin values the arrows are computed from. Both views agree
+  at the bin centres, but a narrow peak that falls across a bin edge is lower in the bins, so the smooth lines and
+  the grey shape can rise above the topmost arrow there.
+- `ini --full-resolution` draws ordinary bigWig tracks. These show single-base spikes (e.g. PRO-seq), so their
+  maximum can be much higher than that of the arrow panel.
+
 Setting `number_of_bins` on a bigWig track does not give the same values: pyGenomeTracks leaves
 bases without data out of the mean, while the arrows count them as 0.
 

@@ -78,8 +78,11 @@ def test_region_is_not_widened_and_relative_paths_work(bws, tmp_path):
     assert q[0].axes.get_xlim() == REG[1:]
 
 
-def test_pair_track_shows_the_bins_and_axis_of_the_arrows(tmp_path):
-    """Sparse single-base spikes (PRO-seq like): missing bases must count as 0."""
+def test_pair_track_matches_the_velocity_track(tmp_path):
+    """Sparse single-base spikes (PRO-seq like): missing bases must count as 0.
+
+    Default lines: their maximum is the grey shape; ``line_shape = bins``: the arrows' bins.
+    """
     rng = np.random.default_rng(1)
     paths = []
     for name in "ab":
@@ -94,15 +97,23 @@ def test_pair_track_shows_the_bins_and_axis_of_the_arrows(tmp_path):
     # 4,000 bp in 70 bp bins: the bins reach past the region on both sides
     ini = section(*paths).replace("number_of_bins = 80", "bin_size = 70").replace("[x-axis]\n", "")
     pair = ini.replace("[sv]", "[pair]").replace("= signal_velocity", "= signal_velocity_pair")
-    fig, (q,) = render(ini + pair, tmp_path)
-    ax, = [x for x in fig.axes if x is not q.axes and len(x.lines) == 2 and x.get_xlim() == REG[1:]]
+    steps = pair.replace("[pair]", "[steps]").rstrip() + "\nline_shape = bins\n"
+    fig, (q,) = render(ini + pair + "\n" + steps, tmp_path)
+    smooth, ax = [x for x in fig.axes
+                  if x is not q.axes and len(x.lines) == 2 and x.get_xlim() == REG[1:]]
     plan, sig, _, _ = compute(Track(paths[0]), Track(paths[1]), Region(*REG),
                               Settings(bin_size=70, layers=5))
     d = slice(plan.flank_bins, plan.flank_bins + plan.n_bins)
     for line, v in zip(ax.lines, (sig.binned_a[d], sig.binned_b[d])):
         np.testing.assert_allclose(line.get_ydata()[:-1], v)
         np.testing.assert_allclose(line.get_xdata()[:-1], plan.bin_starts())
-    assert ax.get_ylim() == q.axes.get_ylim()
+    for line, v in zip(smooth.lines, (sig.bp_a, sig.bp_b)):
+        np.testing.assert_allclose(line.get_ydata()[:-1], v)
+        np.testing.assert_allclose(line.get_xdata()[:-1], sig.bp_x)
+    shape = np.maximum(*(line.get_ydata() for line in smooth.lines))
+    outline, = [ln for ln in q.axes.lines if len(ln.get_ydata()) == shape.size]
+    np.testing.assert_allclose(outline.get_ydata(), shape)
+    assert ax.get_ylim() == smooth.get_ylim() == q.axes.get_ylim()
 
 
 def test_empty_region_keeps_the_figure(tmp_path):
@@ -160,6 +171,11 @@ def test_command_end_to_end(bws, tmp_path):
     subprocess.run(cmd + ["ini", "-a", bws[0], "-b", bws[1], "--genes", str(gtf),
                           "--region", "chr1:20,000-24,000", "-o", str(ini)], check=True, env=env)
     assert "signal_velocity_pair" in ini.read_text() and "= bigwig" not in ini.read_text()
+    assert "line_shape = smooth" in ini.read_text()
+    steps = tmp_path / "o" / "steps.ini"
+    subprocess.run(cmd + ["ini", "-a", bws[0], "-b", bws[1], "--steps", "-o", str(steps)],
+                   check=True, env=env)
+    assert "line_shape = bins" in steps.read_text()
     full = tmp_path / "o" / "full.ini"
     subprocess.run(cmd + ["ini", "-a", bws[0], "-b", bws[1], "--region", "chr1:20,000-24,000",
                           "--full-resolution", "-o", str(full)], check=True, env=env)
