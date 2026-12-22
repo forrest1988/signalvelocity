@@ -170,7 +170,7 @@
 
   // ------------------------------------------------------------------ flow (see flow.py)
   var FLOW = {floor: .02, flankReach: 2, spacing: .115, step: .015, minLength: .12, base: .01, fullColour: .15,
-              seeds: [.5, .2, .8, .35, .65, .08, .93]};
+              seeds: [.5, .2, .8, .35, .65, .08, .93], density: 2, weight: .5, minChange: .01};      // last three: defaults
 
   /* Cheapest flux J and in-place change S per bin; D = S + what movement brings in or takes away. */
   function solveFlow(a, b, dx, reach, scale) {
@@ -191,7 +191,7 @@
 
   /* Evenly spaced flow lines in inches, y up; each with a style per point and its arrow heads. */
   function flowLines(r, g, s) {
-    var p = r.plan, F = r.flow, w = g.axisWidth, h = g.height, sep = FLOW.spacing / (s.density || 1), cut = s.minChange;
+    var p = r.plan, F = r.flow, w = g.axisWidth, h = g.height, sep = FLOW.spacing / s.density, keep = Math.min(3, Math.max(1, Math.trunc(sep / FLOW.step / 2))), cut = s.minChange;
     var bp = (p.dispEnd - p.dispStart) / w, off = (p.dispStart - p.fetchStart) / p.binSize - .5, per = bp / p.binSize, eper = bp / r.res;
     var n = F.J.length, U = new Float64Array(n), V = new Float64Array(n), M = new Float64Array(n), C = new Float64Array(n), i, k;
     for (i = 0; i < n; i++) {
@@ -231,7 +231,7 @@
         var l = trace(x, y, -1).reverse(); l.push([x, y]); l = l.concat(trace(x, y, 1));
         if ((l.length - 1) * STEP < FLOW.minLength) continue;
         lines.push(l);
-        for (i = 0; i < l.length + 2; i += 3) {
+        for (i = 0; i < l.length - 1 + keep; i += keep) {
           var e = l[Math.min(i, l.length - 1)], key = Math.trunc(e[0] / sep) * 65536 + Math.trunc(e[1] / sep);
           if (grid.has(key)) grid.get(key).push(e); else grid.set(key, [e]);
         }
@@ -242,7 +242,7 @@
         var c = Math.min(Math.max(at(e[0], C) / FLOW.fullColour, -1), 1), t = .5 + 1.4 * Math.sqrt(Math.min(at(e[0], M), 1));
         return [Math.floor(c * 8 + .5) / 8, Math.floor(t * 5 + .5) / 5];
       });
-      return {points: l, styles: st, pieces: pieces(st), heads: arrowHeads(l, .075 * Math.sqrt(s.weight || 1))};
+      return {points: l, styles: st, pieces: pieces(st), heads: arrowHeads(l, .075 * Math.sqrt(s.weight))};
     });
   }
 
@@ -319,9 +319,9 @@
     if (s.binMode === "n") c.push("-n", p.bins); else c.push("-s", p.binSize);
     if (s.style === "flow") {
       c.push("--style", "flow", "--reach", p.reach);
-      if (s.density !== 1) c.push("--line-density", s.density);
-      if (s.weight !== 1) c.push("--line-weight", s.weight);
-      if (s.minChange !== .04) c.push("--min-change", s.minChange);
+      if (s.density !== FLOW.density) c.push("--line-density", s.density);
+      if (s.weight !== FLOW.weight) c.push("--line-weight", s.weight);
+      if (s.minChange !== FLOW.minChange) c.push("--min-change", s.minChange);
     } else c.push("-l", r.layers);
     if (s.max) c.push("--max", s.max);
     if (s.legacy && s.style !== "flow") c.push("--legacy");

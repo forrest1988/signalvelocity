@@ -84,14 +84,17 @@ blue to red marks signal that is better explained by movement. Growth or loss in
 | What | Default | Override |
 |---|---|---|
 | Reach: how far signal may move before separate loss and gain become the simpler explanation | a tenth of the region | `--reach BP` |
-| Number of lines | 1 | `--line-density 1.5` |
-| Line width | 1 (thicker = stronger change) | `--line-weight 1.5` |
-| Weakest change that gets a line | 4% of the maximum | `--min-change 0.1` |
+| Line density | 2 (lines about 0.06 in apart; 1 = 0.115 in) | `--line-density 3` |
+| Line width | 0.5 (within a plot, thicker = stronger change) | `--line-weight 1` |
+| Weakest change that gets a line | 1% of the maximum | `--min-change 0.04` |
 
 **How to read it.** The flow is a different calculation from the published arrows, which remain the default. It shows
 the *simplest explanation* of the change, not proof that the same molecules moved. **Reach** decides how much is
 explained by movement, so state it with the figure and check that the conclusion holds for a shorter and a longer
 reach (the viewer has a slider).
+
+The low default of `--min-change` also shows small differences, which can be noise between two similar tracks. Thin grey
+lines are weak changes; raise the value (e.g. 0.04) to hide them.
 
 ## Choosing the grid
 

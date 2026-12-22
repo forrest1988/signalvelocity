@@ -51,13 +51,14 @@ def tracks(tmp_path_factory):
     return out
 
 
-def flow_of(pair, **kw):
+def flow_of(pair, cut=0.01, **kw):
     s = Settings(style="flow", **kw)
     plan, sig, fld, _ = compute(*pair, REGION, s)
     flow = region_flow(plan, sig, s)
     geom = make_geometry(plan.n_bins, fld.layers, fld.max_value,
                          float(np.maximum(sig.bp_a, sig.bp_b).max()))
-    tr = Tracer(flow, plan, sig, fld.max_value, geom.y_top, geom.axis_width, geom.velocity_height)
+    tr = Tracer(flow, plan, sig, fld.max_value, geom.y_top, geom.axis_width, geom.velocity_height,
+                cut=cut)
     return plan, sig, flow, tr
 
 
@@ -104,7 +105,7 @@ def test_known_changes(tracks):
         return np.abs(f.moved).sum() / (np.abs(f.moved).sum() + np.abs(f.S).sum())
     assert share("shift") > 0.6 and share("spread") > 0.6
     assert share("gain") < 0.2 and share("loss") < 0.2   # stays in place
-    assert flow_of(tracks["noise"])[3].lines() == []     # nothing to show
+    assert flow_of(tracks["noise"], cut=0.04)[3].lines() == []     # hidden above the noise level
 
 
 def test_lines_rise_only_where_signal_is_gained(tracks):

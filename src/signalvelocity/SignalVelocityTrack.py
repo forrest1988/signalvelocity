@@ -14,6 +14,7 @@ from __future__ import annotations
 from matplotlib.lines import Line2D
 from pygenometracks.tracks.GenomeTrack import GenomeTrack
 
+from .flow import DENSITY, MIN_CHANGE, WEIGHT
 from .pipeline import Settings, compute, flow_look, region_flow
 from .plotting import STYLE, _step_xy, draw_field, draw_flow, make_geometry
 from .tracks import Region, Track
@@ -53,9 +54,9 @@ style = arrows
 # flow only: how far signal may move, in bp (default: a tenth of the region), number and width
 # of the lines (factors), weakest change drawn (fraction of the maximum)
 #reach = 500
-#line_density = 1
-#line_weight = 1
-#min_change = 0.04
+#line_density = {DENSITY:g}
+#line_weight = {WEIGHT:g}
+#min_change = {MIN_CHANGE:g}
 # arrow and line colours: higher in B, lower in B
 color = {STYLE['gain']}
 negative_color = {STYLE['loss']}
@@ -67,7 +68,8 @@ show_data_range = true
                            "number_of_bins": None, "bin_size": None, "layers": None,
                            "max_value": None, "envelope": "fill", "smooth": "bin",
                            "kernel": "corrected", "style": "arrows", "reach": None,
-                           "line_density": 1.0, "line_weight": 1.0, "min_change": 0.04, "color": STYLE["gain"],
+                           "line_density": DENSITY, "line_weight": WEIGHT,
+                           "min_change": MIN_CHANGE, "color": STYLE["gain"],
                            "negative_color": STYLE["loss"], "show_layer_grid": True,
                            "show_legend": True, "show_data_range": True,
                            "orientation": None}

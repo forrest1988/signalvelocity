@@ -116,6 +116,8 @@ FLOW_CASES = [
     ({"reach": 150, "binMode": "n", "bins": 63}, {"reach": 150, "bins": 63}),
     ({"reach": 900, "density": 1.6, "minChange": 0.1, "max": 25},
      {"reach": 900, "line_density": 1.6, "min_change": 0.1, "max_value": 25}),
+    ({"density": 3, "weight": 0.2, "minChange": 0.001},
+     {"line_density": 3, "line_weight": 0.2, "min_change": 0.001}),
     ({"smooth": "none", "density": 0.6, "layers": 12, "legacy": True},    # neither applies
      {"smooth": "none", "line_density": 0.6, "layers": 12}),
 ]
@@ -146,7 +148,7 @@ def test_flow_matches_the_command_line(tracks, tmp_path):
             st = tr.styles(line)
             np.testing.assert_allclose(got["styles"], st, err_msg=where)
             assert [tuple(p) for p in got["pieces"]] == pieces(st), where
-            for (i, tri), (j, want) in zip(got["heads"], arrow_heads(line)):
+            for (i, tri), (j, want) in zip(got["heads"], arrow_heads(line, 0.075 * s.line_weight ** 0.5)):
                 assert i == j, where
                 np.testing.assert_allclose(tri, want, atol=1e-4, err_msg=where)
         total += len(lines)

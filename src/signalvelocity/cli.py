@@ -99,6 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
                       help="reproduce v0.2.0 numerics (published figures): 1/8 kernel typo, "
                            "integer-rounded maximum including flanks")
 
+    from .flow import DENSITY, MIN_CHANGE, WEIGHT
     fl = p.add_argument_group("flow style (lines that follow the signal instead of arrows)")
     fl.add_argument("--style", choices=["arrows", "flow"], default="arrows",
                     help="'flow' draws the cheapest mix of signal moving along the genome and "
@@ -106,11 +107,11 @@ def build_parser() -> argparse.ArgumentParser:
     fl.add_argument("--reach", type=_positive(int), default=None, metavar="BP",
                     help="how far signal may move before separate loss and gain become the simpler "
                          "explanation [default: a tenth of the region]")
-    fl.add_argument("--line-density", type=_positive(float), default=1.0,
-                    help="number of lines, relative to the default spacing")
-    fl.add_argument("--line-weight", type=_positive(float), default=1.0,
+    fl.add_argument("--line-density", type=_positive(float), default=DENSITY,
+                    help="how close the lines are; 1 = about 0.115 inches apart, 2 = half of that")
+    fl.add_argument("--line-weight", type=_positive(float), default=WEIGHT,
                     help="factor on the line widths")
-    fl.add_argument("--min-change", type=_positive(float), default=0.04,
+    fl.add_argument("--min-change", type=_positive(float), default=MIN_CHANGE,
                     help="weakest change that gets a line, as a fraction of the scaling maximum")
 
     look = p.add_argument_group("appearance")

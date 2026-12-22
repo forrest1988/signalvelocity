@@ -29,6 +29,7 @@ import numpy as np
 FLOOR = 0.02            # added to rho, as a fraction of the maximum
 FLANK_REACH = 2         # hidden flanks: this many times the reach on each side
 SPACING = 0.115         # inches between lines at density 1
+DENSITY, WEIGHT, MIN_CHANGE = 2.0, 0.5, 0.01        # defaults of the user settings
 STEP, MIN_LENGTH, BASE = 0.015, 0.12, 0.01          # inches
 SEED_HEIGHTS = (0.5, 0.2, 0.8, 0.35, 0.65, 0.08, 0.93)
 FULL_COLOUR = 0.15      # |D| / max at which a line has its full colour
@@ -99,8 +100,11 @@ def compute_flow(binned_a, binned_b, start: float, bin_size: int, reach: float, 
 class Tracer:
     """Evenly spaced flow lines in inches on a panel of ``width`` x ``height``."""
 
-    def __init__(self, flow: Flow, plan, sig, vmax, y_top, width, height, density=1.0, cut=0.04):
+    def __init__(self, flow: Flow, plan, sig, vmax, y_top, width, height, density=DENSITY,
+                 cut=MIN_CHANGE):
         self.w, self.h, self.sep, self.cut = width, height, SPACING / density, cut
+        # points kept to measure distances: closer together when the lines are
+        self.keep = min(3, max(1, int(self.sep / STEP / 2)))
         self.bp = (plan.disp_end - plan.disp_start) / width               # bp per inch
         self.off = (plan.disp_start - flow.x0) / flow.dx - 0.5
         self.per = self.bp / flow.dx
@@ -162,7 +166,7 @@ class Tracer:
                 if (len(line) - 1) * STEP < MIN_LENGTH:
                     continue
                 out.append(line)
-                for p in line[::3] + [line[-1]]:
+                for p in line[::self.keep] + [line[-1]]:
                     self.grid.setdefault((int(p[0] / self.sep), int(p[1] / self.sep)), []).append(p)
         return out
 

@@ -242,7 +242,8 @@
     $("reachAuto").setAttribute("aria-pressed", !s.reach);
     set("density", s.density); $("densityOut").textContent = Math.round(s.density * 100) + "%";
     set("weight", s.weight); $("weightOut").textContent = Math.round(s.weight * 100) + "%";
-    set("minChange", s.minChange); $("minChangeOut").textContent = "below " + Math.round(s.minChange * 100) + "%";
+    if (document.activeElement !== $("minChange")) $("minChange").value = 100 * Math.log(s.minChange / .001) / Math.log(300);
+    $("minChangeOut").textContent = "below " + num(s.minChange * 100) + "%"; set("minChangeNum", num(s.minChange * 100));
     set("title", s.title); $("title").placeholder = LB + " vs " + LA;
     $("smooth").value = s.smooth; $("envelope").checked = s.envelope !== "none";
     ["tracks", "genes", "legacy"].forEach(function (k) { $(k).checked = s[k]; });
@@ -256,7 +257,10 @@
   document.querySelectorAll("[name=style]").forEach(function (e) { e.addEventListener("change", function () { s.style = e.value; moveTo(view[0], view[1]); }); });
   on("reach", "input", function (t) { s.reach = reachAt(+t.value); });
   on("reachAuto", "click", function () { s.reach = 0; });
-  ["density", "weight", "minChange"].forEach(function (k) { on(k, "input", function (t) { s[k] = +t.value; }); });
+  /* Weak changes: slider 0-100 = 0.1-30% on a log scale. */
+  on("minChange", "input", function (t) { s.minChange = +(.001 * Math.pow(300, t.value / 100)).toPrecision(2); });
+  on("minChangeNum", "input", function (t) { var v = +t.value; if (v > 0 && v <= 100) s.minChange = +(v / 100).toPrecision(6); });
+  ["density", "weight"].forEach(function (k) { on(k, "input", function (t) { s[k] = +t.value; }); });
   on("bins", "input", function (t) { s.binMode = "n"; s.bins = +t.value; });
   on("binSize", "input", function (t) { var v = Math.floor(+t.value); if (v >= 1 && (view[1] - view[0]) / v <= 1000) { s.binMode = "size"; s.binSize = v; } });
   on("binsAuto", "click", function () { s.binMode = "auto"; });

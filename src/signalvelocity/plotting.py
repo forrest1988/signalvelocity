@@ -18,7 +18,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-from .flow import Tracer, arrow_heads, pieces
+from .flow import DENSITY, MIN_CHANGE, WEIGHT, Tracer, arrow_heads, pieces
 
 STYLE = {
     "gain": "#d6303b",        # more signal in B
@@ -143,8 +143,8 @@ def draw_envelope(ax, sig, envelope):
         ax.step(ex, ey, where="post", color=STYLE["envelope_edge"], lw=0.5, zorder=0.6)
 
 
-def draw_flow(ax, flow, plan, sig, geom, max_value, envelope="fill", density=1.0, weight=1.0,
-              cut=0.04, gain=None, loss=None):
+def draw_flow(ax, flow, plan, sig, geom, max_value, envelope="fill", density=DENSITY,
+              weight=WEIGHT, cut=MIN_CHANGE, gain=None, loss=None):
     """Fused shape and flow lines on ``ax`` (see flow.py). Returns the number of lines."""
     draw_envelope(ax, sig, envelope)
     tr = Tracer(flow, plan, sig, max_value, geom.y_top, geom.axis_width, geom.velocity_height,

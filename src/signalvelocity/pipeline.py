@@ -10,7 +10,7 @@ import numpy as np
 
 from . import __version__
 from .engine import KERNEL_REACH, LEGACY_TRIM, VelocityField, compute_field
-from .flow import Flow, auto_reach, compute_flow, flow_flank_bins
+from .flow import DENSITY, MIN_CHANGE, WEIGHT, Flow, auto_reach, compute_flow, flow_flank_bins
 from .plotting import auto_layers, make_geometry, sweep_figure, velocity_figure
 from .tracks import BinPlan, Region, RegionSignal, Track, load_signal, log, make_plan
 
@@ -25,9 +25,9 @@ class Settings:
     legacy: bool = False
     style: str = "arrows"             # arrows | flow (see flow.py)
     reach: int | None = None          # flow: bp; None = a tenth of the region
-    line_density: float = 1.0         # flow: lines per default spacing
-    line_weight: float = 1.0          # flow: factor on the line widths
-    min_change: float = 0.04          # flow: weakest change drawn, fraction of the maximum
+    line_density: float = DENSITY     # flow: 1 = lines about 0.115 in apart
+    line_weight: float = WEIGHT       # flow: factor on the line widths
+    min_change: float = MIN_CHANGE    # flow: weakest change drawn, fraction of the maximum
     show_tracks: bool = True
     envelope: str = "fill"            # fill | line | none
     smooth: str = "bin"               # bin | none | <bp>: sliding mean before display
