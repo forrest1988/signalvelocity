@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H3K4me3 at FXN: SynGR1 vs DMSO · SignalVelocity</title>
+<style>:root { color-scheme: light; --ink: #1d1f23; --ink2: #5f6670; --line: #dfe3e8; --soft: #f5f6f8; --accent: #2b6cd4; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: #fff; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 5; }
+.brand { font-size: 15px; letter-spacing: -.01em; margin-right: 6px; }
+.space { flex: 1; }
+form { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+button:hover { background: var(--soft); }
+input[type=text], input[type=number], header input, select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: #fff; }
+#region { width: 250px; font-variant-numeric: tabular-nums; }
+#region.bad { border-color: #d6303b; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.group { display: flex; }
+.group button { border-radius: 0; margin-left: -1px; }
+.group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.group button:last-child { border-radius: 0 6px 6px 0; }
+main { display: grid; grid-template-columns: 272px minmax(0, 1fr); }
+aside { padding: 16px 20px 28px; border-right: 1px solid var(--line); }
+aside section { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; }
+.row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 2px 8px; margin-bottom: 11px; }
+.row > input[type=range], .row > input[type=text] { grid-column: 1 / -1; width: 100%; min-width: 0; margin: 2px 0 0; accent-color: var(--accent); }
+.row.inline { grid-template-columns: 1fr auto; }
+.row.inline input { width: 92px; text-align: right; }
+.row.inline select { width: 142px; }
+.row.inline #unchanged { width: 126px; }
+output { color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 13px; }
+.auto { padding: 0 8px; font-size: 12px; line-height: 20px; border-radius: 10px; color: var(--ink2); }
+.auto[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.check { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.check input { accent-color: var(--accent); margin: 0; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--soft); }
+.switch input { position: absolute; opacity: 0; }
+.switch span { display: block; text-align: center; padding: 5px 0; border-radius: 6px; cursor: pointer; color: var(--ink2); }
+.switch input:checked + span { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(29, 31, 35, .18); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { color: var(--ink2); font-size: 12.5px; line-height: 1.4; margin: 8px 0 0; }
+.row + .hint { margin: -5px 0 12px; }
+.wide { width: 100%; }
+.content { padding: 14px 22px 28px; min-width: 0; max-width: 1240px; }
+#stage { position: relative; }
+#figure { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#figure.drag { cursor: grabbing; }
+#figure svg { display: block; width: 100%; height: auto; }
+#tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(29, 31, 35, .13); padding: 8px 11px; font-size: 12.5px; white-space: nowrap; z-index: 3; }
+#tip table { border-collapse: collapse; }
+#tip td { padding: 0; }
+#tip td + td { padding-left: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+#tip .head { color: var(--ink2); margin-bottom: 3px; }
+[hidden] { display: none !important; }
+#notes { list-style: none; margin: 8px 0 0; padding: 0; color: #7a5200; font-size: 13px; }
+#notes li { background: #fff6e0; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+.command { margin-top: 14px; }
+.bar { display: flex; align-items: center; justify-content: space-between; }
+.bar h2 { margin: 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; background: var(--soft); border-radius: 6px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.help { color: var(--ink2); font-size: 13px; margin: 12px 0 0; }
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .content { order: -1; padding: 12px; }
+  aside { border-right: 0; border-top: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<header>
+  <strong class="brand">SignalVelocity</strong>
+  <select id="regions" aria-label="Region list" hidden></select>
+  <form id="go"><input id="region" aria-label="Region" spellcheck="false" autocomplete="off"></form>
+  <div class="group" role="group" aria-label="Zoom">
+    <button type="button" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+    <button type="button" id="home" title="Back to the original region">Original region</button>
+  </div>
+  <span class="space"></span>
+  <div class="group" role="group" aria-label="Save">
+    <button type="button" id="saveSvg" title="Vector file, editable in Illustrator or Inkscape">Save SVG</button>
+    <button type="button" id="savePng">Save PNG</button>
+  </div>
+</header>
+<main>
+  <aside aria-label="Settings">
+    <section>
+      <div class="switch" role="radiogroup" aria-label="Plot style">
+        <label><input type="radio" name="style" value="arrows"><span>Arrows</span></label>
+        <label><input type="radio" name="style" value="flow"><span>Flow</span></label>
+      </div>
+      <p class="hint" data-for="arrows">Each arrow compares a bin with its neighbours, as in the published method.</p>
+      <p class="hint" data-for="flow">Lines show the simplest way to turn <span id="fromA">A</span> into <span id="toB">B</span>: signal that moves along the genome, and signal gained or lost in place.</p>
+    </section>
+    <section data-for="flow">
+      <h2>Flow</h2>
+      <div class="row"><label for="reach">Reach</label><output id="reachOut"></output><button type="button" class="auto" id="reachAuto">Auto</button>
+        <input type="range" id="reach" min="0" max="100" step="1" aria-describedby="reachHint"></div>
+      <p class="hint" id="reachHint">How far signal may move. Lower: more gain and loss in place. Higher: more sideways flow.</p>
+      <div class="row"><label for="minMove">Keep small changes in place</label><output id="minMoveOut"></output><input type="range" id="minMove" min="0" max="0.2" step="0.005" aria-describedby="minMoveHint"></div>
+      <p class="hint" id="minMoveHint">Weaker changes give and receive no signal, so noise looks less like movement.</p>
+      <div class="row"><label for="density">Line density</label><output id="densityOut"></output><input type="range" id="density" min="0.5" max="3" step="0.05"></div>
+      <div class="row"><label for="weight">Line weight</label><output id="weightOut"></output><input type="range" id="weight" min="0.05" max="2.5" step="0.05"></div>
+      <div class="row"><label for="minChange">Hide weak changes</label><output id="minChangeOut"></output><input type="range" id="minChange" min="0" max="100" step="1"></div>
+      <div class="row inline"><label for="minChangeNum">Exact value (%)</label><input type="number" id="minChangeNum" min="0.1" max="100" step="any"></div>
+      <div class="row inline"><label for="unchanged">Shared signal</label><select id="unchanged" aria-describedby="unchangedHint"><option value="grey">Grey lines</option><option value="hide">No lines</option><option value="colour">Coloured lines</option></select></div>
+      <p class="hint" id="unchangedHint">Below the lower track nothing differs. Colour marks only the part that does.</p>
+    </section>
+    <section>
+      <h2>Grid</h2>
+      <div class="row"><label for="bins">Bins</label><output id="binsOut"></output><button type="button" class="auto" id="binsAuto">Auto</button>
+        <input type="range" id="bins" min="15" max="200" step="1"></div>
+      <div class="row inline"><label for="binSize">Bin size (bp)</label><input type="number" id="binSize" min="1" step="1"></div>
+      <div class="row" data-for="arrows"><label for="layers">Layers</label><output id="layersOut"></output><button type="button" class="auto" id="layersAuto">Auto</button>
+        <input type="range" id="layers" min="2" max="20" step="1"></div>
+      <div class="row"><label for="max" id="maxLabel"></label><output id="maxOut"></output><button type="button" class="auto" id="maxAuto">Auto</button>
+        <input type="range" id="max" min="-100" max="30" step="1"></div>
+      <div class="row inline"><label for="maxNum">Exact value</label><input type="number" id="maxNum" min="0" step="any"></div>
+    </section>
+    <section>
+      <h2>Look</h2>
+      <div class="row" data-for="arrows"><label for="arrow">Arrow size</label><output id="arrowOut"></output><input type="range" id="arrow" min="0.5" max="2" step="0.05"></div>
+      <div class="row"><label for="height">Panel height</label><output id="heightOut"></output><input type="range" id="height" min="0.5" max="2" step="0.05"></div>
+      <div class="row inline"><label for="smooth">Signal lines</label><select id="smooth"><option value="bin">Smooth</option><option value="none">Every base</option></select></div>
+      <label class="check"><input type="checkbox" id="envelope"> Signal shape in the background</label>
+      <label class="check"><input type="checkbox" id="tracks"> Signal panel</label>
+      <label class="check" id="genesRow"><input type="checkbox" id="genes"> Genes</label>
+      <div class="row"><label for="title">Title</label><input type="text" id="title" spellcheck="false"></div>
+    </section>
+    <section data-for="arrows">
+      <h2>Calculation</h2>
+      <label class="check"><input type="checkbox" id="legacy"> As in v0.2.0 (published figures)</label>
+    </section>
+    <button type="button" id="reset" class="wide">Reset settings</button>
+  </aside>
+  <div class="content">
+    <div id="stage"><div id="figure"></div><div id="tip" role="status" hidden></div></div>
+    <ul id="notes"></ul>
+    <section class="command">
+      <div class="bar"><h2>Command for this view</h2><button type="button" id="copy">Copy</button></div>
+      <pre id="cmd" tabindex="0"></pre>
+    </section>
+    <p class="help">Drag the plot to move along the genome. Hold Ctrl (or ⌘) and scroll to zoom.</p>
+  </div>
+</main>
+<script>/* SignalVelocity calculation in the browser.
+ *
+ * A port of engine.py and flow.py, of the bin plan and display profile in tracks.py and of
+ * make_geometry in plotting.py. tests/test_viewer.py checks it against the Python code:
+ * change both together. No DOM access here, so it also runs in Node.
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.SVEngine = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var REACH = 5, LEGACY_TRIM = 6;
+  var W = [[1 / 0.5, 1 / 2, 1 / 4, 1 / 8, 1 / 16, 1 / 32],
+           [1 / 1.5, 1 / 4, 1 / 8, 1 / 16, 1 / 32, 1 / 64],
+           [1 / 16, 1 / 32, 1 / 64, 1 / 128, 1 / 256, 1 / 512]];
+  var LEGACY_TYPO = 1 / 8 - 1 / 64;
+  var MAX_POINTS = 6000;
+  var GEO = {rowToCol: 2.6, shaft: 0.18, unit: 1.72, alphaRamp: 0.3,
+             figWidth: 7.5, marginL: 0.80, marginR: 0.25, trackHeight: 0.95};
+
+  // ------------------------------------------------------------------ data
+  function bytes(b64) {
+    if (typeof Buffer !== "undefined") { var b = Buffer.from(b64, "base64"); return new Uint8Array(b).buffer; }
+    var s = atob(b64), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u.buffer;
+  }
+
+  /* Runs of equal per-base values -> positions, values and running sum. */
+  function unpack(t, start) {
+    var len = new Uint32Array(bytes(t.len)), raw = bytes(t.val);
+    var val = t.dtype === "f8" ? new Float64Array(raw) : new Float32Array(raw);
+    var n = len.length, pos = new Float64Array(n + 1), cum = new Float64Array(n + 1);
+    pos[0] = start;
+    for (var i = 0; i < n; i++) { pos[i + 1] = pos[i] + len[i]; cum[i + 1] = cum[i] + len[i] * val[i]; }
+    return {pos: pos, val: val, cum: cum, n: n, start: start, end: pos[n]};
+  }
+
+  /* Reader for non-decreasing positions; bases outside the data count as 0. */
+  function cursor(t) {
+    var i = -1;
+    function seek(x) {
+      if (i < 0 || x < t.pos[i]) {
+        var lo = 0, hi = t.n - 1;
+        while (lo < hi) { var m = (lo + hi + 1) >> 1; if (t.pos[m] <= x) lo = m; else hi = m - 1; }
+        i = lo;
+      }
+      while (i < t.n - 1 && t.pos[i + 1] <= x) i++;
+    }
+    return {
+      sum: function (x) {             // signal summed over all bases before x
+        if (x <= t.start) return 0;
+        if (x >= t.end) return t.cum[t.n];
+        seek(x); return t.cum[i] + (x - t.pos[i]) * t.val[i];
+      },
+      at: function (x) { if (x < t.start || x >= t.end) return 0; seek(x); return t.val[i]; },
+      max: function (x0, x1) {
+        var m = (x0 < t.start || x1 > t.end) ? 0 : -Infinity, a = Math.max(x0, t.start), b = Math.min(x1, t.end);
+        if (a >= b) return 0;
+        seek(a);
+        for (var k = i; k < t.n && t.pos[k] < b; k++) if (t.val[k] > m) m = t.val[k];
+        return m;
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------ bins
+  function niceSizes() {
+    var m = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5], s = {};
+    for (var k = 0; k < 7; k++) m.forEach(function (x) { var v = Math.round(x * Math.pow(10, k) * 10) / 10; if (v >= 1 && v % 1 === 0) s[v] = 1; });
+    return Object.keys(s).map(Number).sort(function (a, b) { return a - b; });
+  }
+  var NICE = niceSizes();
+
+  function niceBinSize(raw, minimum) {
+    var c = NICE.filter(function (b) { return b >= minimum && b % Math.max(minimum, 1) === 0; });
+    if (!c.length) c = [minimum];
+    raw = Math.max(raw, 1e-9);
+    var best = c[0], d = Infinity;
+    c.forEach(function (b) { var e = Math.abs(Math.log(b / raw)); if (e < d) { d = e; best = b; } });
+    return best;
+  }
+
+  function roundHalfEven(x) { var f = Math.floor(x), r = x - f; return r < 0.5 ? f : r > 0.5 ? f + 1 : (f % 2 ? f + 1 : f); }
+  function autoLayers(n) { return Math.min(10, Math.max(3, roundHalfEven(n / 14))); }
+
+  /* A tenth of the region, rounded to two digits. */
+  function autoReach(length) {
+    var r = Math.max(1, Math.floor(length / 10)), m = Math.pow(10, Math.max(0, String(r).length - 2));
+    return Math.floor((r + Math.floor(m / 2)) / m) * m;
+  }
+
+  /* s.binMode: "auto" | "n" (s.bins) | "size" (s.binSize) */
+  function makePlan(start, end, s, native) {
+    var L = end - start, bs, n;
+    if (s.binMode === "n") { bs = Math.max(1, Math.ceil(L / s.bins)); n = s.bins; }
+    else { bs = s.binMode === "size" ? s.binSize : niceBinSize(L / 80, native); n = Math.ceil(L / bs); }
+    var flank = s.legacy ? LEGACY_TRIM : REACH, reach = 0;
+    if (s.style === "flow") { reach = s.reach || autoReach(L); flank = Math.max(REACH, Math.ceil(FLOW.flankReach * reach / bs)); }
+    var d = Math.max(0, start - Math.floor((n * bs - L) / 2));
+    return {start: start, end: end, binSize: bs, bins: n, flank: flank, reach: reach, dispStart: d, dispEnd: d + n * bs,
+            fetchStart: d - flank * bs, fetchEnd: d + (n + flank) * bs};
+  }
+
+  function binned(t, p) {
+    var n = p.bins + 2 * p.flank, out = new Float64Array(n), c = cursor(t), prev = c.sum(p.fetchStart);
+    for (var i = 0; i < n; i++) { var s = c.sum(p.fetchStart + (i + 1) * p.binSize); out[i] = (s - prev) / p.binSize; prev = s; }
+    return out;
+  }
+
+  /* Display profile: sliding mean (window win) or raw values, at most MAX_POINTS points. */
+  function profile(t, p, win) {
+    var size = p.bins * p.binSize, res = Math.max(1, Math.ceil(size / MAX_POINTS)), n = Math.floor(size / res);
+    var out = new Float64Array(n), i, x;
+    if (win > 1 && win >= res) {
+      var lo = cursor(t), hi = cursor(t), half = Math.floor(win / 2), off = res > 1 ? Math.floor(res / 2) : 0;
+      for (i = 0; i < n; i++) {
+        x = p.dispStart + off + i * res;
+        var a = Math.min(Math.max(x - half, p.fetchStart), p.fetchEnd), b = Math.min(a + win, p.fetchEnd);
+        out[i] = (hi.sum(b) - lo.sum(a)) / Math.max(b - a, 1);
+      }
+    } else if (win > 1) {              // window narrower than a point: maximum of the sliding mean
+      var l2 = cursor(t), h2 = cursor(t), hw = Math.floor(win / 2);
+      for (i = 0; i < n; i++) {
+        var m = -Infinity;
+        for (x = p.dispStart + i * res; x < p.dispStart + (i + 1) * res; x++) {
+          var a2 = Math.min(Math.max(x - hw, p.fetchStart), p.fetchEnd), b2 = Math.min(a2 + win, p.fetchEnd);
+          m = Math.max(m, (h2.sum(b2) - l2.sum(a2)) / Math.max(b2 - a2, 1));
+        }
+        out[i] = m;
+      }
+    } else {
+      var c = cursor(t);
+      for (i = 0; i < n; i++) { x = p.dispStart + i * res; out[i] = res > 1 ? c.max(x, x + res) : c.at(x); }
+    }
+    return {res: res, y: out};
+  }
+
+  // ------------------------------------------------------------------ arrows
+  /* Row 0 = top layer, as in engine.py; matrices are flat, row after row. */
+  function layerMatrix(x, layers, max, legacy) {
+    var n = x.length, f = new Float64Array(layers * n), step = max / layers;
+    for (var k = 0; k < layers; k++) {
+      var row = (layers - 1 - k) * n;
+      for (var j = 0; j < n; j++) {
+        var v = x[j] / step - k;
+        f[row + j] = legacy && k === 0 && x[j] < 0 ? x[j] / step : v < 0 ? 0 : v > 1 ? 1 : v;
+      }
+    }
+    return f;
+  }
+
+  function field(a, b, layers, max, flank, legacy) {
+    var n = a.length, nd = n - 2 * flank, fa = layerMatrix(a, layers, max, legacy), fb = layerMatrix(b, layers, max, legacy);
+    var H = new Float64Array(layers * nd), V = new Float64Array(layers * nd), D = new Float64Array(layers * n), i;
+    for (i = 0; i < D.length; i++) D[i] = fb[i] - fa[i];
+    for (var y = 0; y < layers; y++) for (var j = 0; j < nd; j++) {
+      var c = j + flank, d = D[y * n + c], up = y ? D[(y - 1) * n + c] : 0, r = 0, l = 0;
+      for (var q = 0; q < 3 && q <= y; q++) {
+        var row = (y - q) * n + c;
+        for (var k = 0; k <= REACH; k++) { r += W[q][k] * D[row + k]; l += W[q][k] * D[row - k]; }
+      }
+      if (legacy && y >= 2) l += LEGACY_TYPO * fb[(y - 2) * n + c - 2];
+      H[y * nd + j] = Math.abs(r) - Math.abs(l);
+      V[y * nd + j] = Math.abs(up) > Math.abs(d) ? up : d;
+    }
+    return {H: H, V: V};
+  }
+
+  // ------------------------------------------------------------------ flow (see flow.py)
+  var FLOW = {floor: .02, flankReach: 4, spacing: .115, step: .015, minLength: .12, minLengthHide: .06, headChanged: .09, headShared: .5, base: .01, fullColour: .15,
+              seeds: [.5, .2, .8, .35, .65, .08, .93], density: 2.5, weight: .15, minChange: .01, minMove: .04, unchanged: "grey"};      // last five: defaults
+
+  /* Cheapest flux J and in-place change S per bin; D = S + what movement brings in or takes away.
+     Signal only leaves bins that lose it and only arrives in bins that gain it (0 <= S/D <= 1). */
+  function solveFlow(a, b, dx, reach, scale, minMove) {
+    var n = a.length, m = n - 1, A = function () { return new Float64Array(n); }, D = A(), rho = A(), J = A(), S = A(), lo = A(), hi = A(), k = A(), w = A(), face = A();
+    var i, big = 0, give = false, take = false;
+    for (i = 0; i < n; i++) {
+      var u = Math.max(a[i], 0), v = Math.max(b[i], 0), d = D[i] = v - u, free = Math.abs(d) >= minMove * scale;
+      rho[i] = (u + v) / 2 + FLOW.floor * scale; k[i] = rho[i] / (reach * reach); big = Math.max(big, Math.abs(d));
+      lo[i] = free ? Math.min(d, 0) : d; hi[i] = free ? Math.max(d, 0) : d;
+      if (free && d < 0) give = true;
+      if (free && d > 0) take = true;
+    }
+    if (!give || !take) { S.set(D); return {J: J, S: S, D: D, rho: rho}; }          // nothing to give, or nowhere to go
+    for (i = 0; i < m; i++) { face[i] = (rho[i] + rho[i + 1]) / 2; w[i] = face[i] / (dx * dx); }
+    function clip(p, i) { return Math.min(Math.max(k[i] * p[i], lo[i]), hi[i]); }
+    function residual(p) {
+      var r = A(), left = 0;
+      for (var i = 0; i < n; i++) { var right = i < m ? w[i] * (p[i + 1] - p[i]) : 0; r[i] = clip(p, i) - D[i] - (right - left); left = right; }
+      return r;
+    }
+    function objective(p) {
+      var o = 0;
+      for (var i = 0; i < n; i++) {
+        var t = k[i] * p[i], q = t < lo[i] ? lo[i] * p[i] - lo[i] * lo[i] / 2 / k[i] : t > hi[i] ? hi[i] * p[i] - hi[i] * hi[i] / 2 / k[i] : t * p[i] / 2;
+        o += q - D[i] * p[i];
+        if (i < m) { var e = p[i + 1] - p[i]; o += w[i] * e * e / 2; }
+      }
+      return o;
+    }
+    function moved(p, step, size) { var x = A(); for (var i = 0; i < n; i++) x[i] = p[i] + size * step[i]; return x; }
+    var p = A(), r = residual(p), o = 0, c = A(), f = A();
+    for (var round = 0; round < 200 && maxOf(r.map(Math.abs)) > 1e-9 * big; round++) {
+      var g = 0, size = 1, x, ox;
+      for (i = 0; i < n; i++) {
+        var t = k[i] * p[i], off = i ? -w[i - 1] : 0, z = (t >= lo[i] && t <= hi[i] && hi[i] > lo[i] ? k[i] : k[i] * 1e-7) + (i < m ? w[i] : 0) + (i ? w[i - 1] : 0) - (i ? off * c[i - 1] : 0);
+        c[i] = i < m ? -w[i] / z : 0;
+        f[i] = (-r[i] - (i ? off * f[i - 1] : 0)) / z;
+      }
+      for (i = m - 1; i >= 0; i--) f[i] -= c[i] * f[i + 1];
+      for (i = 0; i < n; i++) g += r[i] * f[i];
+      while ((ox = objective(x = moved(p, f, size))) > o + 1e-4 * size * g + 1e-13 * Math.abs(o) && size > 1e-10) size /= 2;
+      if (size <= 1e-10) break;                 // rounding errors: no further progress
+      p = x; o = ox; r = residual(p);
+    }
+    for (i = 0; i < n; i++) {
+      var l = i ? face[i - 1] * (p[i] - p[i - 1]) / dx : 0, h = i < m ? face[i] * (p[i + 1] - p[i]) / dx : 0;
+      J[i] = (l + h) / 2; S[i] = clip(p, i);
+    }
+    return {J: J, S: S, D: D, rho: rho};
+  }
+
+  /* Evenly spaced flow lines in inches, y up; each with a style per point and its arrow heads. */
+  function flowLines(r, g, s) {
+    var p = r.plan, F = r.flow, w = g.axisWidth, h = g.height, sep = FLOW.spacing / s.density, keep = Math.min(3, Math.max(1, Math.trunc(sep / FLOW.step / 2))), cut = s.minChange, hide = s.unchanged === "hide", grey = s.unchanged === "grey";
+    var bp = (p.dispEnd - p.dispStart) / w, off = (p.dispStart - p.fetchStart) / p.binSize - .5, per = bp / p.binSize, eper = bp / r.res;
+    var n = F.J.length, U = new Float64Array(n), V = new Float64Array(n), M = new Float64Array(n), C = new Float64Array(n), i, k;
+    for (i = 0; i < n; i++) {
+      var q = F.J[i] / p.reach;
+      U[i] = F.J[i] / F.rho[i] / bp; V[i] = F.D[i] / F.rho[i]; M[i] = Math.sqrt(q * q + F.D[i] * F.D[i]) / r.max; C[i] = F.D[i] / r.max;
+    }
+    var grid = new Map(), STEP = FLOW.step;
+    function top(x) { return Math.min(r.env[Math.min(Math.max(Math.trunc(x * eper), 0), r.env.length - 1)], g.yTop) * h / g.yTop; }
+    /* Height of the lower track: signal below it is present in both. */
+    function bottom(x) { var i = Math.min(Math.max(Math.trunc(x * eper), 0), r.pa.length - 1); return Math.min(r.pa[i], r.pb[i], g.yTop) * h / g.yTop; }
+    function at(x, v) { var t = Math.min(Math.max(x * per + off, 0), n - 1), i = Math.min(Math.trunc(t), n - 2); return v[i] + (t - i) * (v[i + 1] - v[i]); }
+    function dir(x, y) { var u = at(x, U), v = y * at(x, V), m = Math.sqrt(u * u + v * v); return m > 0 ? [u / m, v / m] : [0, 0]; }
+    function inside(x, y) { return x >= 0 && x <= w && y >= FLOW.base && y <= top(x) && at(x, M) >= cut && (!hide || y >= bottom(x)); }
+    function near(x, y, d) {
+      var cx = Math.trunc(x / sep), cy = Math.trunc(y / sep);
+      for (var i = cx - 1; i <= cx + 1; i++) for (var j = cy - 1; j <= cy + 1; j++) {
+        var c = grid.get(i * 65536 + j);
+        if (c) for (var k = 0; k < c.length; k++) { var a = c[k][0] - x, b = c[k][1] - y; if (a * a + b * b < d * d) return true; }
+      }
+      return false;
+    }
+    function trace(x, y, sign) {
+      var out = [];
+      for (var i = 0; i < 3000; i++) {
+        var d = dir(x, y);
+        if (!d[0] && !d[1]) break;
+        d = dir(x + sign * d[0] * STEP / 2, y + sign * d[1] * STEP / 2);
+        x += sign * d[0] * STEP; y += sign * d[1] * STEP;
+        if (!inside(x, y) || near(x, y, .55 * sep)) break;
+        out.push([x, y]);
+      }
+      return out;
+    }
+    var lines = [];
+    FLOW.seeds.forEach(function (part) {
+      for (k = 0; k < Math.trunc(w / (sep / 2)); k++) {
+        var x = (k + .5) * sep / 2, low = hide ? bottom(x) : 0, y = low + part * (top(x) - low);
+        if (!inside(x, y) || near(x, y, .95 * sep)) continue;
+        var l = trace(x, y, -1).reverse(); l.push([x, y]); l = l.concat(trace(x, y, 1));
+        if ((l.length - 1) * STEP < (hide ? FLOW.minLengthHide : FLOW.minLength)) continue;
+        lines.push(l);
+        for (i = 0; i < l.length - 1 + keep; i += keep) {
+          var e = l[Math.min(i, l.length - 1)], key = Math.trunc(e[0] / sep) * 65536 + Math.trunc(e[1] / sep);
+          if (grid.has(key)) grid.get(key).push(e); else grid.set(key, [e]);
+        }
+      }
+    });
+    return lines.map(function (l) {
+      var st = l.map(function (e) {
+        var c = Math.min(Math.max(at(e[0], C) / FLOW.fullColour, -1), 1), t = .5 + 1.4 * Math.sqrt(Math.min(at(e[0], M), 1));
+        return [Math.floor(c * 8 + .5) / 8, Math.floor(t * 5 + .5) / 5, +(grey && e[1] < bottom(e[0]))];
+      });
+      return {points: l, styles: st, pieces: pieces(st), heads: arrowHeads(l, st, .075 * Math.sqrt(s.weight))};
+    });
+  }
+
+  /* Index ranges of equal style; neighbours share a point. */
+  function pieces(st) {
+    var out = [], i = 0;
+    for (var j = 1; j <= st.length; j++) if (j === st.length || st[j][0] !== st[i][0] || st[j][1] !== st[i][1] || st[j][2] !== st[i][2]) {
+      var e = Math.min(j, st.length - 1);
+      if (e > i) out.push([i, e]);
+      i = j;
+    }
+    return out;
+  }
+
+  /* Parts of a line that get arrow heads: changed or unchanged signal, without short parts. */
+  function stretches(st) {
+    var all = [], i = 0;
+    for (var j = 1; j <= st.length; j++) if (j === st.length || st[j][2] !== st[i][2]) { all.push([i, j - 1]); i = j; }
+    var long = all.filter(function (q) { return (q[1] - q[0]) * FLOW.step >= (st[q[0]][2] ? FLOW.headShared : FLOW.headChanged); });
+    return long.length ? long : [all.reduce(function (p, q) { return q[1] - q[0] > p[1] - p[0] ? q : p; })];
+  }
+
+  function arrowHeads(l, st, size) {
+    var out = [];
+    stretches(st).forEach(function (q) {
+      var len = q[1] - q[0], n = Math.max(1, Math.trunc(len * FLOW.step / 1.1 + .5));
+      for (var k = 0; k < n; k++) {
+        var i = Math.min(Math.max(q[0] + Math.trunc((k + .55) / n * len), 1), l.length - 1), a = l[Math.max(i - 3, 0)], b = l[i];
+        var m = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])), c = (b[0] - a[0]) / m, s = (b[1] - a[1]) / m;
+        out.push([i, [[.55, 0], [-.45, .42], [-.45, -.42]].map(function (q) { return [b[0] + size * (q[0] * c - q[1] * s), b[1] + size * (q[0] * s + q[1] * c)]; })]);
+      }
+    });
+    return out;
+  }
+
+  function maxOf(x, from, to) { var m = -Infinity; for (var i = from || 0; i < (to === undefined ? x.length : to); i++) if (x[i] > m) m = x[i]; return m; }
+
+  /* Everything the page draws. reg: {tracks: [unpacked A, B], native}; s: settings. */
+  function compute(reg, start, end, s) {
+    var flow = s.style === "flow";
+    if (flow) s = Object.assign({}, s, {legacy: false, layers: 0});    // neither applies to the flow
+    var p = makePlan(start, end, s, reg.native), a = binned(reg.tracks[0], p), b = binned(reg.tracks[1], p);
+    var from = s.legacy ? 0 : p.flank, to = s.legacy ? a.length : p.flank + p.bins;
+    var auto = Math.max(maxOf(a, from, to), maxOf(b, from, to));
+    if (s.legacy) auto = Math.ceil(auto);
+    var layers = s.layers || autoLayers(p.bins), max = s.max || auto;
+    var win = s.smooth === "bin" ? p.binSize : s.smooth === "none" ? 0 : +s.smooth;
+    var pa = profile(reg.tracks[0], p, win), pb = profile(reg.tracks[1], p, win), env = new Float64Array(pa.y.length);
+    for (var i = 0; i < env.length; i++) env[i] = Math.max(pa.y[i], pb.y[i]);
+    var f = max > 0 ? field(a, b, layers, max, p.flank, s.legacy) : {H: new Float64Array(layers * p.bins), V: new Float64Array(layers * p.bins)};
+    return {plan: p, layers: layers, flow: flow && auto > 0 ? solveFlow(a, b, p.binSize, p.reach, auto, s.minMove) : null, max: max, autoMax: auto, step: max / layers, H: f.H, V: f.V,
+            a: a.subarray(p.flank, p.flank + p.bins), b: b.subarray(p.flank, p.flank + p.bins),
+            res: pa.res, pa: pa.y, pb: pb.y, env: env, envMax: maxOf(env), empty: !(max > 0) || !(auto > 0),
+            outside: p.fetchStart < reg.tracks[0].start || p.fetchEnd > reg.tracks[0].end};
+  }
+
+  /* Sizes in inches for the 7.5 in figure of the command line. */
+  function geometry(r, s) {
+    var aw = GEO.figWidth - GEO.marginL - GEO.marginR, p = aw / r.plan.bins, yTop = r.max * 1.06;
+    var env = s.envelope !== "none" || s.tracks ? r.envMax : 0;
+    if (env && env > r.max) yTop = Math.min(env, r.max * 1.5) * 1.04;
+    var frac = r.max / yTop, h = Math.min(5, Math.max(0.9, r.layers * GEO.rowToCol * p / frac)) * (s.height || 1);
+    var unit = Math.min(p, h * frac / r.layers / GEO.rowToCol), k = s.arrow || 1;
+    return {axisWidth: aw, height: h, yTop: yTop, arrowWidth: GEO.shaft * unit * k, arrowScale: 1 / (GEO.unit * unit * k)};
+  }
+
+  /* Outline of one arrow (matplotlib quiver shape, pivot = middle); x right, y up, inches. */
+  function arrow(h, v, g) {
+    var HW = 3.2, HL = 4, HA = 3.6, w = g.arrowWidth, mag = Math.sqrt(h * h + v * v), len = mag / g.arrowScale / w;
+    var L = Math.max(len, HL), k = len < HL ? len / HL : 1, c = mag ? h / mag : 1, s = mag ? v / mag : 0;
+    return [[0, .5], [L - HA, .5], [L - HL, HW / 2], [L, 0], [L - HL, -HW / 2], [L - HA, -.5], [0, -.5]].map(function (q) {
+      var x = (q[0] - L / 2) * k * w, y = q[1] * k * w;
+      return [x * c - y * s, x * s + y * c];
+    });
+  }
+
+  // ------------------------------------------------------------------ command line
+  function quote(x) { x = String(x); return /^[A-Za-z0-9_@%+=:,.\/-]+$/.test(x) ? x : "'" + x.replace(/'/g, "'\"'\"'") + "'"; }
+
+  /* The signalvelocity call that draws the current view. */
+  function command(files, chrom, r, s) {
+    var g = geometry(r, s), p = r.plan;
+    var c = ["signalvelocity", "-a", quote(files.a), "-b", quote(files.b), "-r", quote(chrom + ":" + p.start + "-" + p.end),
+             "--labels", quote(files.labels[0]), quote(files.labels[1])];
+    if (s.binMode === "n") c.push("-n", p.bins); else c.push("-s", p.binSize);
+    if (s.style === "flow") {
+      c.push("--style", "flow", "--reach", p.reach);
+      if (s.minMove !== FLOW.minMove) c.push("--min-move", s.minMove);
+      if (s.density !== FLOW.density) c.push("--line-density", s.density);
+      if (s.weight !== FLOW.weight) c.push("--line-weight", s.weight);
+      if (s.minChange !== FLOW.minChange) c.push("--min-change", s.minChange);
+      if (s.unchanged !== FLOW.unchanged) c.push("--unchanged", s.unchanged);
+    } else c.push("-l", r.layers);
+    if (s.max) c.push("--max", s.max);
+    if (s.legacy && s.style !== "flow") c.push("--legacy");
+    if (s.envelope !== "fill") c.push("--envelope", s.envelope);
+    if (s.smooth !== "bin") c.push("--smooth", s.smooth);
+    if (!s.tracks) c.push("--no-tracks");
+    if (s.title) c.push("--title", quote(s.title));
+    if (s.height && s.height !== 1) c.push("--panel-height", +g.height.toFixed(4));
+    if (s.arrow && s.arrow !== 1 && s.style !== "flow") c.push("--arrow-width", +g.arrowWidth.toFixed(6), "--arrow-scale", +g.arrowScale.toFixed(5));
+    return c.join(" ");
+  }
+
+  return {REACH: REACH, GEO: GEO, unpack: unpack, compute: compute, flowLines: flowLines, autoReach: autoReach, geometry: geometry, arrow: arrow, command: command,
+          makePlan: makePlan, autoLayers: autoLayers, niceBinSize: niceBinSize};
+});
+</script>
+<script type="application/json" id="data">{"version":"0.3.0.dev0","files":{"a":"FXN_H3K4me3_DMSO.average.bw","b":"FXN_H3K4me3_SynGR1.average.bw","labels":["DMSO","SynGR1"]},"init":{"binMode":"size","bins":80,"binSize":50,"layers":5,"max":0,"legacy":false,"envelope":"fill","smooth":"bin","tracks":true,"title":"H3K4me3 at FXN: SynGR1 vs DMSO","genes":true,"arrow":1,"height":1,"style":"arrows","reach":0,"minMove":0.04,"density":2.5,"weight":0.15,"minChange":0.01,"unchanged":"grey"},"regions":[{"chrom":"chr9","start":69035000,"end":69039600,"name":null,"native":1,"dataStart":69030400,"tracks":[{"len":"WAAAAAkAAAA3AAAAHwAAABIAAAAaAAAAOQAAAFgAAAALAAAACQAAAAMAAAA0AAAAHwAAABIAAABTAAAATgAAAAoAAAAXAAAAFAAAADAAAAArAAAABwAAAK4AAAAXAAAATgAAABQAAAAOAAAACQAAAAQAAAAoAAAACAAAACMAAAAIAAAAOwAAAEwAAAA4AAAADQAAABwAAAAMAAAAJgAAAAUAAAAIAAAALwAAAAwAAABqAAAACwAAADYAAAAgAAAAbgAAAGMAAAA2AAAAaQAAACEAAAA0AAAAEAAAAAkAAAATAAAAGQAAAB4AAAAFAAAAiAAAAAMAAAAQAAAANAAAAAkAAAAFAAAADgAAABcAAAAgAAAAAwAAAAIAAAAlAAAADAAAAGAAAAAKAAAAAwAAACUAAAA/AAAAAgAAACEAAAAWAAAAEQAAAAwAAAAFAAAAPAAAADkAAAAFAAAAAQAAAAYAAAAFAAAAEQAAABQAAAAOAAAAFQAAAAcAAAAJAAAAQgAAAAMAAAAiAAAAHgAAABQAAAAFAAAAIAAAACIAAAABAAAAAQAAAAYAAAAWAAAABAAAAAcAAAAVAAAAAgAAAAcAAABCAAAAVwAAAAUAAAApAAAABQAAABMAAAAqAAAAOQAAADsAAAALAAAARAAAACIAAAAFAAAAMQAAABYAAAAvAAAAFwAAAAoAAAAKAAAABAAAAAwAAAALAAAABgAAAAIAAAALAAAACAAAAAcAAAAHAAAANgAAAAMAAAABAAAAEAAAAD8AAAAaAAAABAAAADwAAAAEAAAABgAAAAQAAAAFAAAAAQAAAA8AAAADAAAACAAAAAIAAAAGAAAABAAAAAEAAAAEAAAAFgAAAAMAAAADAAAADwAAABQAAAAIAAAAAgAAAAYAAAAHAAAAAwAAAAMAAAAHAAAAAgAAAAEAAAAVAAAALAAAAAEAAAAEAAAABAAAAAYAAAADAAAADQAAAAQAAAASAAAABgAAAAEAAAABAAAAFwAAAAEAAAAEAAAABAAAAA4AAAACAAAABAAAAAIAAAADAAAAAgAAAAQAAAAJAAAAAwAAAAEAAAACAAAABQAAAAEAAAAKAAAAAwAAAAEAAAACAAAAAwAAAAkAAAAHAAAAAQAAAAQAAAAFAAAAAwAAAAEAAAAEAAAAAgAAAAEAAAADAAAABAAAAAcAAAABAAAAAwAAAAEAAAAHAAAAAgAAAAIAAAACAAAAAgAAAAIAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAgAAAAEAAAACAAAAAQAAAAQAAAABAAAAAgAAAAQAAAACAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAEAAAACAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAADAAAAAQAAAAEAAAACAAAAAQAAAAIAAAABAAAAAwAAAAIAAAABAAAAAwAAAAEAAAADAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAwAAAAIAAAADAAAAAQAAAAEAAAABAAAAAgAAAAEAAAAHAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAMAAAACAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAQAAAAEAAAACAAAAAgAAAAMAAAACAAAAAgAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAIAAAABAAAAAgAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAMAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAgAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAABAAAAAQAAAAEAAAADAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAMAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAABwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAABAAAAAIAAAADAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAMAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAEAAAACAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAgAAAAEAAAACAAAABAAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAgAAAAMAAAABAAAAAgAAAAEAAAABAAAAAQAAAAUAAAABAAAAAgAAAAIAAAADAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAIAAAABAAAAAgAAAAEAAAACAAAAAQAAAAIAAAACAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAACAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAgAAAAYAAAABAAAABgAAAAEAAAACAAAAAgAAAAEAAAABAAAAAgAAAAMAAAABAAAAAgAAAAQAAAAEAAAAAwAAAAIAAAACAAAAAQAAAAEAAAADAAAAAQAAAAkAAAABAAAABgAAAAEAAAABAAAABgAAAAYAAAABAAAABAAAAAEAAAAEAAAABwAAAAcAAAABAAAAAwAAAAMAAAAHAAAACQAAAAEAAAAKAAAAAwAAAAQAAAABAAAAAQAAAAEAAAABAAAAAQAAAAkAAAADAAAAAwAAAAwAAAAGAAAAAQAAAAYAAAALAAAAAQAAAAQAAAADAAAAAQAAAAEAAAADAAAABQAAAAMAAAAHAAAACAAAAAoAAAACAAAAAgAAAAEAAAAGAAAAAwAAAAEAAAABAAAACgAAAAMAAAABAAAAAgAAAAYAAAACAAAAAwAAAAIAAAAEAAAABgAAAAMAAAADAAAABQAAAAEAAAABAAAABgAAAAMAAAAEAAAABAAAAAMAAAAMAAAABAAAAAsAAAABAAAABQAAAAgAAAADAAAADQAAAA0AAAABAAAAEAAAAAcAAAAEAAAAHgAAACQAAAACAAAABQAAABIAAAATAAAAAgAAAA0AAAAZAAAAAgAAABEAAAAGAAAAAgAAAAUAAAAEAAAAAQAAAAMAAAAiAAAABgAAAAsAAAABAAAAEgAAABcAAAAIAAAADQAAAAkAAAAMAAAABgAAACwAAAAPAAAAAQAAAAIAAAAgAAAADAAAAAMAAAAIAAAADgAAAAsAAAAJAAAADAAAAA0AAAACAAAAHAAAABcAAAASAAAABwAAACIAAAAHAAAAAwAAAAgAAAABAAAAAQAAABoAAAAFAAAADwAAAAMAAAAgAAAAAgAAAAgAAAACAAAAAwAAAAgAAAAEAAAAAwAAAAIAAAAFAAAAAwAAAAoAAAABAAAACwAAAA8AAAABAAAAFQAAAA8AAAAVAAAARAAAAAsAAAAKAAAAEAAAAAIAAAAGAAAAMQAAAAgAAAARAAAAFwAAAAEAAAALAAAADwAAAA8AAABvAAAALQAAAAMAAAAnAAAAIgAAABwAAAA0AAAAFQAAACYAAABZAAAAAgAAABYAAAAnAAAAIAAAAAIAAAAtAAAAGgAAAAkAAAANAAAAFQAAABIAAAABAAAAAQAAAAUAAAADAAAABwAAAB4AAAATAAAAIAAAAAUAAAAcAAAADAAAAAkAAAAlAAAADQAAAAEAAAAFAAAABgAAAAQAAAARAAAAKAAAAAIAAAAJAAAABQAAAAYAAAAIAAAABwAAAA0AAAABAAAACQAAACUAAAAcAAAACAAAABIAAAACAAAAEwAAABUAAAAQAAAADQAAAAwAAAAFAAAADgAAAA8AAAARAAAAGgAAAA4AAAAeAAAAQQAAAA4AAAAYAAAAIgAAAAoAAABLAAAAmAAAAEQAAAAIAAAADAAAAAEAAAAuAAAACAAAAGUAAAAEAAAALQAAAFsAAAACAAAADwAAABMAAAAoAAAAMgAAAB0AAAAEAAAAFgAAAAQAAAATAAAABAAAAC4AAAAOAAAAHAAAAB8AAAARAAAAEQAAABoAAAA+AAAAAgAAAA0AAAAMAAAAGwAAAAcAAAAIAAAAHwAAAA4AAAAVAAAABwAAAAgAAAAeAAAACgAAACsAAAAuAAAAAgAAABwAAAABAAAADwAAABYAAAARAAAAQgAAAA8AAAATAAAACwAAAAkAAAAUAAAARgAAAAIAAAAMAAAAEAAAACQAAAACAAAAWwAAAAQAAAAYAAAABgAAABAAAAAQAAAAVAAAADQAAAAaAAAABwAAADIAAAAGAAAABAAAAAQAAAAFAAAAEQAAAAIAAAAGAAAADAAAAAMAAAABAAAAEwAAABwAAAACAAAABwAAABsAAAAOAAAAGwAAADYAAAAHAAAACAAAACAAAAAKAAAABgAAAA0AAAAoAAAAKgAAAAYAAAACAAAABwAAABsAAAAOAAAAHgAAABsAAAAdAAAACgAAABgAAAAIAAAAbwAAAAgAAABsAAAABwAAAAEAAAASAAAAAgAAACAAAAAIAAAAPwAAAEMAAAA/AAAAIAAAAAkAAAABAAAAMgAAAAoAAAA/AAAAQwAAAD8AAAAgAAAAUAAAAAwAAABOAAAABQAAAEIAAAAgAAAABgAAAAoAAAAkAAAAFgAAAAoAAAASAAAADAAAACYAAAADAAAAEwAAABAAAAACAAAABQAAAA4AAAABAAAALAAAAAcAAAAmAAAAGAAAAAcAAAAJAAAABgAAAAwAAAAKAAAAJwAAAAEAAAAmAAAAAwAAABMAAAAQAAAADwAAAAYAAAABAAAAGAAAABQAAABYAAAADwAAAAMAAAAuAAAABAAAAGQAAAA=","val":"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","dtype":"f4"},{"len":"EAAAAA0AAAAKAAAABwAAAAoAAAAjAAAAPgAAAA0AAAAGAAAACQAAAAcAAABBAAAAAQAAAAQAAAANAAAAGwAAABoAAAAFAAAAEQAAACMAAAAsAAAAEgAAABMAAAAYAAAAEgAAACcAAAABAAAALAAAABoAAABlAAAAPgAAAA0AAAAEAAAADQAAAD8AAAAXAAAACQAAADIAAABkAAAABAAAAAsAAAAHAAAABgAAABEAAAAFAAAABgAAADQAAAAXAAAACQAAABIAAAAVAAAACwAAACUAAAA1AAAACgAAAAQAAAASAAAABwAAABUAAAAGAAAAGgAAAAgAAAAeAAAAOwAAAAkAAAAxAAAAFAAAADUAAAAgAAAABwAAAAQAAAAxAAAACAAAADYAAAAwAAAADwAAACAAAAA1AAAABwAAAAoAAAANAAAAAwAAABwAAAAbAAAAMwAAAAMAAAAVAAAAEwAAAAgAAAAvAAAAFgAAACYAAAAKAAAADQAAAAMAAAAdAAAATQAAAAEAAAAHAAAAEAAAABMAAAAQAAAAKAAAAAMAAAASAAAAXQAAAE4AAAAHAAAAMwAAACgAAAADAAAAMgAAACgAAAAEAAAACAAAAAEAAAAeAAAAGwAAACAAAAAIAAAAGgAAAGAAAAASAAAAFwAAABUAAAAEAAAAEQAAAAUAAAAMAAAAAQAAAB4AAAASAAAACQAAAAIAAAAIAAAAGgAAAAkAAABXAAAAJgAAAAMAAAAWAAAAFAAAAAUAAAAEAAAABAAAAAkAAAAKAAAAFwAAAAsAAAAdAAAAAQAAABgAAAB9AAAAGAAAAAEAAAABAAAAGAAAAAQAAAABAAAADAAAAAoAAAAJAAAADgAAACgAAAADAAAAKgAAAF0AAAAkAAAAAgAAAAgAAAAFAAAACAAAAAUAAAACAAAAAQAAABgAAAAHAAAABQAAAAUAAAAIAAAADQAAABoAAAAQAAAADAAAAA4AAAA/AAAABAAAAA0AAAAEAAAADAAAAAUAAAAOAAAACAAAAAUAAAAEAAAABwAAAAUAAAAHAAAABgAAAAoAAAANAAAAAgAAAAQAAAAIAAAAAgAAAAQAAAAJAAAABQAAAA8AAAACAAAABgAAAAEAAAAaAAAACwAAAAQAAAAIAAAACAAAAAMAAAAGAAAAAwAAAAIAAAAMAAAACAAAAAIAAAAKAAAAAgAAAAgAAAACAAAABgAAAAEAAAABAAAACAAAAAEAAAAEAAAADQAAAAUAAAANAAAACQAAAAIAAAABAAAABAAAAAEAAAAKAAAAAgAAAAEAAAADAAAAAwAAAAcAAAAEAAAABQAAAAIAAAALAAAABAAAAAIAAAACAAAAAgAAAAMAAAAEAAAAAwAAABEAAAAEAAAAAQAAAAEAAAABAAAABAAAAAEAAAAFAAAAAwAAAAcAAAADAAAABwAAAAEAAAANAAAABwAAAAQAAAABAAAAAQAAAAEAAAADAAAAAgAAAAUAAAACAAAAAQAAAAcAAAACAAAAAwAAAAIAAAABAAAABAAAAAEAAAAEAAAAAQAAAAIAAAACAAAAAwAAAAEAAAACAAAAAQAAAAEAAAAJAAAAAQAAAAQAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAEAAAABAAAAAwAAAAUAAAACAAAAAQAAAAIAAAACAAAAAgAAAAIAAAABAAAAAwAAAAQAAAAEAAAAAQAAAAEAAAABAAAABAAAAAIAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAADAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAABQAAAAIAAAADAAAAAgAAAAQAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAHAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAgAAAAQAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAADAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAADAAAAAgAAAAMAAAABAAAAAgAAAAMAAAACAAAABAAAAAMAAAABAAAAAQAAAAEAAAADAAAAAwAAAAEAAAABAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgAAAAIAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAUAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAACAAAAAQAAAAEAAAACAAAAAQAAAAEAAAADAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAwAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAAAgAAAAEAAAABAAAAAQAAAAEAAAADAAAAAgAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAABAAAAAQAAAAEAAAADAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAwAAAAEAAAADAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAwAAAAEAAAACAAAAAQAAAAEAAAACAAAAAgAAAAEAAAADAAAAAQAAAAUAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAABAAAAAgAAAAMAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAEAAAADAAAABAAAAAEAAAACAAAAAQAAAAIAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAABAAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAMAAAACAAAABQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAQAAAAIAAAACAAAAAwAAAAMAAAABAAAAAQAAAAMAAAABAAAAAQAAAAMAAAACAAAABAAAAAEAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAIAAAABAAAAAgAAAAEAAAABAAAAAQAAAAMAAAAEAAAAAQAAAAIAAAABAAAAAQAAAAIAAAADAAAAAQAAAAMAAAAEAAAAAwAAAAEAAAABAAAAAgAAAAYAAAABAAAABwAAAAEAAAACAAAAAQAAAAEAAAABAAAAAQAAAAIAAAABAAAABQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAgAAAAIAAAABAAAAAwAAAAEAAAABAAAABgAAAAMAAAABAAAAAQAAAAUAAAABAAAAAwAAAAEAAAABAAAAAwAAAAEAAAAIAAAABgAAAAIAAAABAAAAAQAAAAwAAAACAAAAAQAAAAEAAAABAAAAAwAAAAEAAAACAAAAAQAAAAEAAAACAAAABAAAAAEAAAADAAAAAQAAAAYAAAAIAAAAAgAAABoAAAABAAAAAwAAAAcAAAAEAAAABgAAAAEAAAAFAAAABQAAAAUAAAACAAAAAgAAAAEAAAACAAAAAQAAAAEAAAAFAAAAAgAAAAkAAAACAAAABgAAAAIAAAABAAAAAwAAAAEAAAAFAAAAAgAAAAEAAAACAAAAAwAAAAMAAAAEAAAADQAAAAEAAAABAAAABgAAAAIAAAAIAAAAAgAAAAYAAAABAAAACAAAAAEAAAAQAAAAAQAAAAEAAAAEAAAAAQAAAAwAAAADAAAABAAAAAEAAAABAAAABAAAAAEAAAACAAAABAAAAAMAAAAIAAAAAgAAAAQAAAAOAAAAAQAAAAQAAAADAAAAAgAAAAEAAAAGAAAAEAAAAAkAAAAPAAAAGAAAABcAAAATAAAAAQAAABcAAAAFAAAACQAAABMAAAABAAAABAAAAAcAAAAHAAAAFQAAAAwAAAADAAAAEgAAABgAAAABAAAABwAAAAYAAAAHAAAAAgAAAAEAAAAFAAAABwAAAAoAAAACAAAAAwAAAAMAAAABAAAAAQAAAAEAAAADAAAACgAAABMAAAAFAAAABgAAAAQAAAACAAAABwAAABcAAAABAAAACwAAAAYAAAAGAAAAIQAAAAEAAAAEAAAABwAAAAcAAAAIAAAAGQAAAAMAAAACAAAADQAAAAQAAAABAAAAIgAAAAQAAAASAAAAAgAAAA8AAAACAAAAAwAAAAQAAAAMAAAAAwAAAAEAAAALAAAAEQAAAA8AAAALAAAAAQAAAAUAAAAHAAAABQAAAAYAAAANAAAABwAAAAQAAAARAAAADAAAAAcAAAAGAAAABQAAABkAAAALAAAAAgAAAAIAAAACAAAABQAAABoAAAAEAAAABAAAABEAAAABAAAAIQAAAAUAAAADAAAAAQAAAAsAAAAkAAAACAAAACsAAAAMAAAACQAAAAIAAAAKAAAAAQAAAC8AAAAKAAAABwAAABMAAAAgAAAAIgAAABQAAAAMAAAABwAAAAcAAAAEAAAABgAAAFsAAAACAAAAXgAAAEEAAAAOAAAABwAAAAcAAAANAAAAFQAAACkAAAAoAAAANgAAABwAAAAWAAAADgAAADsAAAALAAAAXAAAACgAAAABAAAAFwAAAEAAAAAQAAAAWAAAAHQAAAANAAAACgAAABkAAABAAAAACQAAADUAAAAuAAAALgAAABgAAAAXAAAAGQAAACwAAAAUAAAACQAAAAsAAAA2AAAAFAAAAA4AAAAZAAAACgAAAAIAAAAJAAAABQAAABkAAAAGAAAAEwAAABwAAAABAAAAIAAAAB8AAAAJAAAACQAAAAQAAAARAAAAGAAAAAEAAAAxAAAACQAAAAoAAAACAAAACwAAAAcAAAARAAAABAAAAAUAAAAUAAAAAwAAAAMAAAAFAAAABwAAAAoAAAABAAAABQAAACQAAAAWAAAACQAAAA0AAAAPAAAACwAAABAAAAASAAAAPwAAABEAAAAUAAAACgAAAAcAAAAFAAAADAAAAA8AAAABAAAAJAAAADsAAAAtAAAAFwAAACkAAAAQAAAAHgAAAAEAAAALAAAABAAAAC0AAAAtAAAAYQAAACkAAAArAAAABAAAAAsAAAAEAAAALQAAAAgAAAAbAAAACgAAAI4AAAAnAAAAPAAAAAwAAAA5AAAACgAAACUAAABLAAAABAAAAAQAAAAcAAAAAQAAADIAAAAMAAAATwAAACUAAAAJAAAADAAAADIAAAAIAAAAGQAAAAcAAAACAAAABwAAABYAAAAUAAAABgAAAAIAAAAWAAAASAAAAA0AAAAWAAAADAAAADIAAAAhAAAAEAAAAA4AAAAUAAAACAAAAAYAAAAZAAAABwAAAAkAAAA3AAAADQAAAFUAAAANAAAAKgAAAAcAAAADAAAAEQAAACcAAAAQAAAAJgAAAG0AAAAGAAAADQAAABQAAAAWAAAACgAAAAQAAAAkAAAACAAAAD4AAAAhAAAARAAAAAgAAAAPAAAAGAAAACQAAAAhAAAAAwAAAAIAAAAGAAAAGQAAABIAAAAWAAAACQAAAA0AAAAIAAAABwAAAAUAAAAzAAAADQAAAAEAAAAOAAAABwAAACsAAAAiAAAACQAAAAUAAAAxAAAADAAAAAoAAAAJAAAADQAAAA8AAAAFAAAAMwAAAA0AAAABAAAAGwAAAEMAAAAEAAAABAAAACwAAAAbAAAAeAAAAA==","val":"SikQPxgi9z6/8c0+GCL3Pr/xzT4YIvc+SikQP1XBJD+OXV4/7fVyP45dXj+DxUk/jl1eP+31cj+OXV4/g8VJP45dXj/t9XI/jl1eP4PFST9FLTU/g8VJP0UtNT8YlSA/v/HNPhgi9z6/8c0+ZsGkPhgidz5mwSQ+ZsGkPWbBJD4YInc+ZsEkPhgidz5mwaQ+v/HNPhgi9z5KKRA/VcEkP7RZOT9VwSQ/tFk5P1XBJD9KKRA/VcEkP7RZOT9VwSQ/SikQPxgi9z5FLTU/g8VJP0UtNT9+yW4/2zKUP8XmiT9dNX8/tBySP9Hqrj+7nqQ/pFKaP8Agtz/c7tM/8zreP9zu0z/AILc/12zBP7uepD+e0Ic/BAVWP8toHD8EBVY/y2gcPySZxT5+ye4+7PwLP37J7j7s/As/JJlFP1ExWj9+yW4/3rCBP+P8iz+OXV4/g8VJP45dXj+DxUk/jl1eP+31cj+OXV4/g8VJP45dXj+DxUk/RS01P7/xzT5mwaQ+v/HNPmbBpD6/8c0+GCL3Pr/xzT5mwaQ+v/HNPhgi9z5KKRA/GCL3Pr/xzT5mwaQ+GCJ3PmbBJD5mwaQ9AAAAAGbBpD3LaJw+JJnFPstoHD8EBVY/ntCHP7uepD/R6q4/6Da5P/6Cwz8Uz80//oLDPxTPzT8aUeA/Nh/9P6a1A0Awneo/FM/NP/gAsT/bMpQ/+ACxP9sylD/F5ok/XTV/PzCdaj9dNX8/MJ1qP101fz8wnWo/XTV/PzCdaj9dNX8/JJlFP+z8Cz8YlSA/RS01P4PFST/esIE/4/yLP45dXj+DxUk/RS01P4PFST9FLTU/g8VJP0UtNT+DxUk/jl1eP4PFST9FLTU/g8VJP0UtNT8YlSA/RS01P4PFST/esIE/fsluP1ExWj9+yW4/3rCBP/p+nj8Ay6g/+n6eP9sylD/4ALE/4bSmP/gAsT8Uz80/MxvYPzhn4j8zG9g/OGfiPxyZxT8WTbs/HJnFPzhn4j9os+w/bv/2P8XmCUDTTRhA1nMdQMgMD0DWcx1A7ZkiQNZzHUDTTRhA1nMdQNNNGEDhtCZA5NorQNZzHUDtmSJA/AAxQOTaK0D8ADFA5NorQNZzHUDtmSJA3zIUQOJYGUDwvydA7ZkiQPC/J0AWTTtAGXNAQByZRUAqAFRAQiZZQEVMXkBccmNAatlxQG7/dkBwJXxAxKWAQEvZh0BMbIpAS9mHQExsikDUn5FAWtOYQGZmm0Ba05hAWUCWQNIMj0DUn5FA0gyPQFlAlkDfMpRA4MWWQFslkkBako9AWyWSQGe4lEDu65tA8H6eQO7rm0BnuJRAaEuXQHTemUB2cZxAdN6ZQHZxnEB03plAdnGcQHcEn0CDl6FA/GOaQPDQl0D8Y5pAg5ehQHcEn0D+N6ZAdwSfQIOXoUB3BJ9Ag5ehQHcEn0CDl6FAhCqkQJC9pkCSUKlADLCkQAodokAJip9ACh2iQAywpEAYQ6dAn3auQJPjq0AaF7NAJqq1QBoXs0AmqrVAoUq6QKC3t0AX8a1AGISwQKC3t0Ct3bxArnC/QDWkxkBBN8lAQsrLQERdzkC9KcdAyLzJQL0px0DIvMlAvSnHQMi8yUDKT8xAUYPTQORJ3UDob+JA8wLlQGA820Bsz91AefXiQHqI5UB8G+hAiK7qQIlB7UAQdfRAHAj3QBB19EAPbgFBmKj7QA9uAUGVtwJBFgEEQZdKBUFa5AhB4C0KQR2UBkFZ+gJBYI0FQSMnCUFoCg5Bbp0QQeTmEUHweRRBglYYQcw5HUHYzB9BXhYhQeRfIkFqqSNBLUMnQSGwJEGn+SVBapMpQbR2LkHoWTNBwOw1QUY2N0GOhjlBFNA6QbADQkH4U0RBke1HQebQTEHyY09BeK1QQYRAU0HXI1hBXW1ZQdcjWEGlvVtBKwddQX/qYUH5oGBBkjpkQWDUZ0HmHWlBbGdqQfKwa0H+Q25BUidzQSDBdkHuWnpBiPR9QbBDgEFz6IBBHVqDQevzhkHb6IlBYTKLQSTXi0FhMotB53uMQRc3kEGETZNBR/KTQc07lUGb1ZhB7uubQdW4nUFkKqBBrhiiQViKpEEaL6VBoHimQSbCp0GsC6lBMlWqQXCwqUH2+apBJOisQQu1rkHOWa9BXsuxQSFwskHkFLNBIXCyQae5s0EsA7VBsky2QXbxtkGyTLZBOJa3Qfw6uEFEKbpB7s26QbByu0E2vLxBvAW+Qcf6wEGKn8FBTUTCQYqfwUEb3sVB6KrHQVXBykExmclBGGbLQT0szEEA0cxBkQ/RQVS00UH8WNJB5CXUQabK1EHK8tVBjpfWQVA810HWhdhBo1LaQYof3EGuR91BWLnfQT+G4UGSnORBeWnmQWA26EFHA+pBRIvvQSpY8UGwofJBdEbzQTbr80G8NPVBgNn1QWam90GKzvhBTnP5QTRA+0He5PtBqrH9QejZ/kGqEQBCHvgAQpHeAUIFxQJC2zkBQk8gAkLtzQFCVLQCQvJhAkIE9gJCKe0DQn0/BEJA5ARCxl4GQmQMBkKIAwdCJ7EGQpqXB0KIAwdCXjwIQjcJCkKq7wpC4XoMQrtHDkKiFBBCd00RQjryEUJ2ERRCFL8TQun3FEKIpRRCrM0VQkp7FUKGmhdC+YAYQgsVGUJ++xlCkI8aQvd1G0J88BxCZL0eQmhRH0IALyFCSU4jQh6HJEJapiZCu/gmQi7fJ0IEGClC3eQqQsSxLEKrfi5CEmUvQnO3L0LmnTBChUswQhJlL0KFSzBCzmoyQuD+MkJG5TNCqDc0QhseNUKOBDZCAus2Qj9GNkKyLDdCGRM4QnplOEJQnjlCw4Q6QtUYO0IA4DlCsCE6Qmb3OkKuFj1CTMQ8Ql9YPULSPj5CNJE+Qpp3P0IOXkBCROlBQhkiQ0KNCERCUK1EQraTRUJn1UVCsPRHQiLbSEKbVUpCgiJMQiDQS0K+QU5CXO9NQr5BTkIyKE9CXO9NQuJpT0IqiVFCMB1SQng8VEJMdVVCrsdVQsBbVkImQldCb2FZQuNHWkJawltCbVZcQuA8XUK2dV5C8ZRgQsbNYUI6tGJCgtNkQoZnZUKqj2ZCHnZnQvhCaULgD2tCtEhsQlL2a0IoL21CjhVuQtY0cEJKG3FChjpzQs5ZdUK2JndCVNR2QsxOeEIVbnpCdsB6Qjple0IBnnxCZ4R9QttqfkISRYBCTgKBQl1MgULB6IFCZviCQtneg0I9e4RCo2GFQtbUhUKo9YVCcC6HQqFXh0IM44hCcH+JQtZlikLKM4tC/aaLQpJsjEIgMo1Ct0GOQu3+jkLFDpBC+YGQQr5wkULvmZFCt9KSQojzkkIab5NCE9GUQnq3lUKwdJZCVRGXQorOl0K795dCUgeZQlVRmUIpvJlCWuWZQvH0mkK5LZxCJLmdQrTInkIYZZ9CrSqgQuCdoEJ3raFCqiCiQnJZo0Ksu6RCE6KlQnqIpkI9LadCcKCnQgawqEIJ+qhC0TKqQtRrq0KjQqtCaDGsQv9ArUL1WK5CjWivQrbzsEJ+LLJC4siyQuUBtEJ6x7RCQQC2Qjpit0I8rLdC07u4QswdukJ0BLtC2KC7Qm+wvEI1n71Cw2S+QilLv0LuOcBChknBQkw4wkKGmsNCTdPEQgzCxUJmdsdCLq/IQlg6ykIdKctCgrTMQrLdzEJJ7c1C4fzOQha6z0LjRs9CeAzQQtuo0EJzuNFCmvnSQl/o00I4+NRC+TDWQr8f10IgctdC6KrYQq/j2UJFqdpCPQvcQnFt3UI2XN5COKbeQp+M30LUSeBCOjDhQgEf4kL5gONCXR3kQjYt5UKQ4eZCURroQkl86ULfQepCcwfrQgoX7EIRBu1Cc1jtQtb07UKYLe9CXhzwQvLh8EJWfvFCgAnzQnTX80KeAPRC/1L0QpZi9UIo3vVC7sz2QoBI90JYWPhC7R35QuB/+kJEHPtCqgL8QhDp/ELW1/1CnRD/QuJa/0LTJABD0NUAQwNJAUPNqwFDLCMCQ5G/AkPzNgNDjpUDQ1fTA0NEWwRD3pQEQ3fOBEPaRQVDDLkFQzqTBkOZCgdDZG0HQ1D1B0OybAhDfvQIQ+FrCUN6pQlDFN8JQxCQCkOr7gpDPLQLQ8FQDEPyeQxDjLMMQ1YWDUMing1DGwUOQxwqDkO2Yw5DtT4OQ+ZnDkOtyg5DRgQPQ98YD0NAaw9DdN4PQ6UsEENgZhBDpSwQQ4wbEUNWfhFDifERQyIGEkOBfRJDfi4TQ0m2E0NIkRNDqggUQ9xWFENDHRRD3FYUQ9sxFEOkbxRDCzYUQ6NKFEPQcxRDnQAUQzYVFEMExxNDnQAUQwTHE0OdABRDmIwUQ2QUFUP8KBVDlT0VQy1SFUNeexVDkMkVQ1kHFkMfRRZD6swWQxrRFkPqzBZDPRsXQ3COF0ML7RdDPmAYQ9d0GEOi/BhDPDYZQzfCGUOaORpD+4saQ7XFGkN8KBtDrVEbQ+CfG0NHixtDedkbQxHuG0OrJxxD3FAcQ9bcHENv8RxD1rccQ9bcHEM9oxxD1twcQz7IHENwFh1DOC8dQ6AaHUM5VB1DO3kdQ6JkHUM8nh1D1LIdQ2zHHUMF3B1DZngeQ/6MHkP9Zx5D/EIeQ/jzHkPHyh5DYAQfQ8jvHkPHyh5D+RgfQ02MH0OTUh9DX98eQ/kYH0P2zh5DkAgfQygdH0OQCB9DKB0fQ8ExH0NYIR9DIoQfQ4L7H0NMXiBDSzkgQxR3IEN6PSBDq2YgQwy5IENvMCFDDLkgQz4HIUMPAyFDYlEhQ2N2IUM0ciFD0h8hQ6L2IENwqCBDoNEgQwi9IEMJ4iBDohshQ3TNIEOqaiBDvuIfQ98HIEPuCyBDvL0fQ425H0Naax9DWUYfQ5AIH0MoHR9DXroeQ/bOHkPFgB5DXZUeQ4t0HkONmR5D9IQeQ/apHkONmR5D818eQ1ONHkOyBB9DGvAeQ+zGHkNTjR5D8BUeQ1fcHUMljh1DjXkdQ1xQHUOR7RxD+v0cQ2DEHEMNURxDeIsbQ0k9G0NNjBpDTGcaQ+oUGkOInRlDJAEZQ1qeGEPBiRhDkGAYQ/tLGEOn2BdDPO0XQ9PcF0M7yBdD09wXQ5v1F0Oa0BdD/CIYQzLlF0PQbRdDOFkXQwcwF0Oo3RZDdo8WQ65RFkN7AxZDGIwVQ4GcFUPmPRVDfi0VQ65WFUN+LRVDR2sVQ30IFUMbthRDuD4UQ4OhFENKuhRDxh0UQ5KqE0PIRxNDYoETQ/qVE0PS4BJDaxoTQ5b5EkPMlhJDykwSQ8cCEkM0YhFDbiQRQ9UPEUPU6hBDcpgQQ4YQEENTnQ9DIU8PQ/AlD0NYEQ9Djq4OQ1xgDkMqEg5DyXUNQ/7tDENl2QxDm3YMQ9I4DENIKAxDrckLQ6ykC0PiQQtDE2sLQ+AcC0OuzgpDFroKQ0xXCkPouglDtEcJQxaaCUMrNwlD+g0JQ2DUCEOVTAhDMtUHQ2dNB0Og6gZDPXMGQ9nWBUNAwgVDD3QFQ3U6BUPYsQVD7CkFQ7sABUMgogRDvioEQyUWBEOL3ANDircDQ1mOA0NXRANDjeECQyX2AkOLvAJDJyACQ2dNAkPOOAJDnOoBQwOxAUMCjAFDOCkBQ27rAEPdJQBDhtj/Qqxt/0KpI/9CQz3+QkJO/ULesfxCroj8QhwN/EJ9X/xCF3n7QuMF+0J9H/pChwf5QuhZ+UIZg/lCICH4Qro690JFx/ZCQn32QhJU9kLclvVCCnb1QqSP9EI+qfNCdnDyQqjj8kJ4uvJC5j7yQkrb8kIWaPJCppnyQmyI80KcsfNCZ/TyQtIu8kJeu/FCKkjxQsRh8EIcavBCjFrvQii+7kIvXO1CmEzsQjf660KRXetCLsHqQsja6UKRHelCYPToQi6B6EJequhCLoHoQsia50L6DehCMtXmQv9h5kI8veVCbOblQj4H5kLm/uVCGCjmQj4H5kIU3uVC5LTlQn7O5ELW1uRConTjQg6v4kJ46eFCp8jhQnRV4UKkfuFCojThQi6w4UKg6uBCOQTgQsR/4ELA699CSS7fQuNH3kJLON1C6JvcQoT/20IirdtClOfaQsUQ20L819lCK7fZQoYJ2kK2MtpCU5bZQiJt2ULeItlCeobYQkgT2EIUoNdCrrnWQg4M10JI09VChprUQle71ELAq9NCkILTQl5Z00Ik99FCkDHRQl8I0UJdvtBCZqbPQqi3zkKvVc1CrQvNQqrBzEI/h81CCxTNQgCAzEKlLcxCcrrLQgCAzEL+NcxCkvvMQjPzzEKi48tCMKnMQpqZy0L6/MpCVAXLQvBoykIweslCzN3IQmb3x0JgY8dCylPGQvJDxUKOp8RCXX7EQotdxEKGycNCvpDCQosdwkJYqsFCX0jAQvhhv0JQe75C7d69QlbPvEK+v7tCaZ+6QnqHuUKBJbhCGj+3QuoVt0JyWLZCQOW1QtJgtkI2/bZC0Ba2Qmt6tUI6UbVCo0G0QkLvs0KtKbNC3AizQnhsskJ1IrJC1CqyQqZLskIOPLFCmsiwQjTir0IDua9CbKmuQmpfrkI27K1CBcOtQtSZrUJCHq1CrlisQrz2qkL2B6pCMBmpQox8qEK6W6hChuinQlN1p0IgAqdCWMmlQvQspUJfZ6RCxAOlQiVWpUKQkKRCLj6kQmKxpEIAX6RCvqGjQvv8okLBiaJChxaiQoi0oEKU5p9CMEqfQp7OnkIq6J1C8XSdQiI8nEJdTZtCwoeaQrwlmUKJsphC7uyXQiL+lkLoipZCDSCWQqODlUI455RCo4OVQkExlUJs+JNCPM+TQjKFk0LO6JJCZEySQirZkUIhj5FC6BuRQoN/kEK0qJBCejWQQhnjj0LouY9CXT6PQvvrjkJX3I1CucyMQoyLi0LwxYpC3jGKQhilikJ694pCGKWKQvDFikKYvYpCbpSKQlUAikLrY4lCkBGJQsmEiUID+IlCmFuJQo3HiEIa4YdC8gGIQriOh0KHZYdCuI6HQvXphkImE4dCILGFQozrhELxJYRCVWCDQvoNg0LK5IJC9KuBQsSCgUKTWYFCYjCBQs5qgEK0OX9CWHt/QsgJfUJUI3xCNY97QiT7ekLCqHpCBnB5QuJ4eEK+gXdCwxV4QulIdkLWtHVCZM50QgJ8dEJlCnJCBLhxQrTIcUJSdnFC8SNxQi5/cEL4825C5l9uQsFobUJOgmxCvhBqQunXaEKaGWlCOMdoQlL6ZkI/ZmZCfMFlQngtZULZf2VCxutkQmWZZEIER2RC309jQhyrYkJZBmJCI3tgQuzvXkKYnV5CEiNdQtYDW0LEoFpCjhVZQhovWEK53FdCQGJWQrvnVEJsKVVC3w9WQkgyVEIca1VCSDJUQubfU0LUS1NCcvlSQhGnUkJOAlJCwyRQQlA+T0J2cU1C4/ZLQrprSkIc+kdCU4VJQkHxSEJ+TEhCu6dHQqkTR0KEHEZClrBGQrDjREK2s0JCjChBQmgxQEI/pj5C3lM+QmptPUIIGz1Cam09QljZPEL2hjxC5PI7QrxnOkKq0zlCYbQ3QiopNkLJ1jVCaIQ1QmLwNEIGMjVCoEs0QsoSM0J7VDNCCG4yQhoCM0KmGzJCMjUxQl78L0L8qS9C5LIuQhB6LUKuJy1CTNUsQubuK0IStipCPH0pQgbyJ0KMbClCVeEnQvSOJ0KSPCdCvQMmQqtvJULoyiRCIJIjQsw/I0KnSCJCRvYhQtIPIUIPayBCcL0gQkzGH0J3jR5CFjseQokhH0IWOx5CU5YdQn5dHEKpJBtCCncbQkI+GkIMsxhC9LsXQpNpF0LQxBZCiKUUQhS/E0KybBNC6jMSQrSoEEKiFBBCLi4PQvMODUIe1gtCqu8KQkmdCkJ0ZAlCsb8IQl1tCELphgdCiDQHQibiBkJfqQVCIk4GQmM9BkIWuwNCBCcDQmV5A0IEJwNCeA0EQqCYBUJ4DQRC3vMEQnyhBEIWuwNC8sMCQi4fAkJa5gBCpEEAQp4R/kH0n/tBMPv6QfSf+0EM0/lBblb6QQBA90HE5PdBAED3QTRz9UFMpvNBigHzQQS48UEc6+9BWkbvQXJ57UHIB+tBjKzrQfw66UHYEuhBLqHlQfBF5kEuoeVBUsnmQTiW6EFSyeZBzH/lQY4k5kHMf+VBX2niQXic4EHP999BeJzgQbbE4UGRz95BxALdQU3E2EHHetdBBNbWQbvn1EFBMdZBWmTUQZe/00HUGtNBEXbSQe1N0UEggc9BmjfOQdiSzUFSScxBIo7IQbZEx0Hyn8ZBznfFQeiqw0FiYcJBe5TAQbjvv0HsIr5BBFa8QWbZvEF+DLtB1Jq4QbxnukH4wrlBNh65QfjCuUHgj7tB6be8QRzrukHgj7tB+MK5QdSauEGAt7NB+m2yQR6Ws0E4ybFBqFevQcCKrUH+5axBOkGsQVR0qkGQz6lBqgKoQYbapkHCNaZBV+ykQZRHpEFX7KRB0aKjQQTWoUEdCaBBNjyeQYzKm0EGgZpBjMqbQcklm0EGgZpBySWbQQaBmkEftJhBXA+YQcydlUEJ+ZRBRlSUQVB8lUGN15RBUHyVQY3XlEHACpNB/WWSQcoylEH9ZZJBU/SPQZBPj0Hm3YxBuO+KQdwXjEEypolBiDSHQaFnhUHewoRBEfaCQe3NgUEGAYBBPmh8Qbgee0Gsi3hBJ0J3QfXbekEnQndBofh1QfXbekHpSHhBY/92QRuvdEEPHHJBidJwQbs4bUE172tBr6VqQTXva0GbVWhBIZ9pQV+YaEELtWNBkf5kQV+YaEHl4WlBs3ttQafoakEtMmxBQYJuQTXva0GvpWpBm1VoQc27ZEFHcmNB9ihiQSiPXkF52F9BKI9eQaJFXUFw32BB6pVfQd4CXUFCz1VBvIVUQTY8U0G8hVRBNjxTQbyFVEFCz1VByBhXQXQ1UkHu61BBaKJPQe7rUEHam05BVFJNQeJYTkFcD01B1sVLQVB8SkHKMklBnDlKQRbwSEGcOUpBatNNQeAcT0Fq001B4BxPQeSJTEFkQEtBlqZHQcgMREEuc0BByAxEQS5zQEGuKT9BKOA9QaeWPEEhTTtBp5Y8QUAwQEG65j5BoAM6QTqdPUGgAzpBILo4QZpwN0EZJzZBmnA3QczWM0HFQzFBS40yQcVDMUH3qS1BdmAsQajGKEF2YCxB9hYrQXZgLEGoxihBKRAqQajGKEEpECpBdmAsQSh9J0GiMyZBIeokQSh9J0FZ4yNB05kiQTNtHEFl0xhB5IkXQWRAFkGWphJB3vYUQRBdEUGPExBBCcoOQYLtCkG0UwdBMwoGQa3ABEEsdwNBvLr/QLsn/UBe9PVA18DuQMwt7EBE+uRAQ2fiQDfU30CwoNhArg3WQK1600CgVM5AlMHLQJIuyUAM+8FACmi/QIM0uECEx7pAgzS4QPwAsUDwba5Ad6G1QPBtrkBpOqdA8G2uQGk6p0Bop6RAXBSiQFqBn0BZ7pxA0bqVQMYnk0DElJBAPWGJQLYtgkBUNX9AUg96QE/pdEA3w29AKVxhQCY2XEAOEFdAAKlIQPJBOkDwGzVA8kE6QPAbNUDhtCZA3o4hQNAnE0DCwARAaLPsPzhn4j9UNf8/ttsIQKa1A0C22whAxEIXQLQcEkCp9gxAk6oCQAmH6D+TqgJACYfoPyDT8j+e0AdAqfYMQLQcEkDSqSVA4BA0QNXPKkDt9S9A8Bs1QPJBOkDwGzVA8kE6QApoP0ANjkRA/iY2QPC/J0AI5ixACgwyQA4yN0AlWDxAKH5BQCVYPEAofkFAQKRGQCh+QUAaFzNADLAkQP5IFkD7IhFA4/wLQO49FUDsFxBA3rABQODWBkDsFxBA3rABQODWBkCk3/A/n5PmP6Tf8D/g1gZAqiv7P6Tf8D/g1gZA3rABQOwXEEDuPRVA/KQjQAoMMkAI5ixA8L8nQAjmLEAKDDJACOYsQPC/J0DtmSJA1nMdQNNNGEDQJxNA000YQNAnE0C4AQ5A0CcTQNNNGEDWcx1A5NorQPwAMUD+JjZAFk07QP4mNkD8ADFA7ZkiQNZzHUDTTRhA1nMdQO2ZIkDiWBlA1PEKQNHLBUCGye4/avvRP29H3D9Teb8/NquiPzFfmD8BE44/HuGqP00ttT9q+9E/b0fcP5+T5j+k3/A/n5PmP96wAUCMFfk/1PEKQNHLBUDU8QpA0csFQNTxCkCMFfk/hsnuP1Z95D+Gye4/Vn3kP4bJ7j9WfeQ/UTHaP0zlzz9RMdo/Vn3kP1Ex2j9M5c8/aLPsPzhn4j8cmcU/Fk27P/p+nj/esIE/fsluP1ExWj8YlSA/7PwLP37J7j4kmcU+fsnuPuz8Cz8YlSA/UTFaPySZRT/4ADE/fsnuPuz8Cz8kmUU/+AAxP8toHD+e0Ac/y2gcPySZxT7LaBw/BAVWPzCdaj8EBVY/ntCHP7Qckj8wnWo/BAVWP8toHD8kmcU+y2gcP57QBz/jcOY+43BmPstonD4kmcU+ZsEkPhgidz5mwaQ+v/HNPhgi9z6/8c0+GCL3PkopED8YIvc+v/HNPmbBpD6/8c0+ZsGkPhgidz5+ye4+7PwLPySZRT/4ADE/JJlFP1ExWj9+yW4/UTFaP8XmiT/bMpQ/+ACxPxZNuz8cmcU/TOXPPxyZxT9M5c8/UTHaP27/9j+6pQBAVn3kP1Ex2j9WfeQ/Oq/HPzRjvT8vF7M/AMuoPy8Xsz9M5c8/aLPsPzhn4j8cmcU/Fk27PzMb2D84Z+I/HJnFP0zlzz8cmcU/Fk27PxyZxT9M5c8/HJnFPxZNuz/4ALE/Fk27P/p+nj/bMpQ/+n6eP9sylD/6fp4/3rCBP+P8iz+OXV4/g8VJP0UtNT8YIvc+v/HNPmbBpD4YInc+ZsEkPhgidz5mwaQ+GCJ3PmbBJD4YInc+ZsGkPr/xzT4YIvc+SikQPxgi9z6/8c0+GCL3Pr/xzT5mwaQ+GCJ3PmbBJD4YInc+fsnuPiSZxT5+ye4+JJnFPn7J7j4kmcU+ZsEkPhgidz5mwaQ+GCJ3PmbBpD7s/As/GJUgP1ExWj/F5ok/XTV/PzCdaj8EBVY/MJ1qP101fz/F5ok/XTV/P8XmiT9dNX8/JJlFP1ExWj8YlSA/RS01P4PFST/esIE/g8VJP45dXj/t9XI/jl1eP4PFST9FLTU/GJUgP+z8Cz8YlSA/RS01PxiVID/s/As/GJUgP7/xzT4YIvc+v/HNPmbBpD6/8c0+GCL3PkopED8YIvc+SikQPxgi9z6/8c0+ZsGkPr/xzT4YIvc+v/HNPmbBpD6/8c0+ZsGkPhgidz5mwaQ+v/HNPhgi9z6/8c0+GCL3PkUtNT8YlSA/RS01PxiVID/s/As/GJUgP+z8Cz8YlSA/7PwLPySZRT9RMVo/fsluP96wgT/j/Is/3rCBP+P8iz8TSZY/HuGqP00ttT9Teb8/TS21PzFfmD9NLbU/U3m/P00ttT8e4ao/GJWgPwETjj/8xoM/7fVyP45dXj+DxUk/RS01P+z8Cz9+ye4+JJnFPn7J7j4YInc+ZsEkPhgidz5mwaQ+GCJ3Pg==","dtype":"f4"}],"genes":[{"name":"FXN","strand":"+","start":69035751,"end":69079076,"exons":[[69035751,69035947],[69046384,69046482],[69053139,69053260],[69064937,69065035],[69072611,69079076]],"cds":[[69035782,69035947],[69046384,69046482],[69053139,69053260],[69064937,69065035],[69072611,69072762]]}],"warnings":[]}]}</script>
+<script>/* Page logic: settings, figure drawing (SVG) and navigation. The numbers come from SVEngine. */
+(function () {
+  "use strict";
+  var E = SVEngine, D = JSON.parse(document.getElementById("data").textContent);
+  var C = {gain: "#d6303b", loss: "#2b6cd4", ink: "#1d1f23", ink2: "#5f6670", grid: "#e4e7eb",
+           env: "#e9ecf0", envEdge: "#c3c9d1", a: "#8c939d", b: "#1d1f23", neutral: "#8b929c", shared: "#b4bac3"};
+  var FONT = "Arial, Helvetica, 'Liberation Sans', sans-serif";
+  var LA = D.files.labels[0], LB = D.files.labels[1];
+  var $ = function (id) { return document.getElementById(id); };
+  var s = Object.assign({}, D.init), reg, view, last, frame = 0;
+
+  // ---------------------------------------------------------------- helpers
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function int(x) { return Math.round(x).toString().replace(/\B(?=(\d{3})+$)/g, ","); }
+  function num(x, d) { return !isFinite(x) ? "0" : +x.toPrecision(d || 3) + ""; }
+  function f1(x) { return Math.round(x * 100) / 100; }
+  function t1(x) { return Math.round(x * 10) / 10; }      // outlines: keeps saved files small
+  /* Estimated width of 12 px text; capitals and digits are wider. */
+  function wide(t) { return String(t).split("").reduce(function (w, c) { return w + (/[A-Z0-9%@]/.test(c) ? 8.6 : 6.6); }, 0); }
+  function ticks(lo, hi, n) {
+    var raw = (hi - lo) / n, m = Math.pow(10, Math.floor(Math.log10(raw))), q = raw / m;
+    var st = (q <= 1 ? 1 : q <= 2 ? 2 : q <= 2.5 ? 2.5 : q <= 5 ? 5 : 10) * m, out = [];
+    for (var k = Math.ceil(lo / st - 1e-9); k * st <= hi + st * 1e-9; k++) out.push(k * st);
+    return out;
+  }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  /* Flow colour: neutral grey at 0, full gain or loss colour at 1 or -1. */
+  function mix(c) { var a = rgb(C.neutral), b = rgb(c > 0 ? C.gain : C.loss); return "rgb(" + a.map(function (v, i) { return Math.round(v + Math.abs(c) * (b[i] - v)); }).join() + ")"; }
+  function flowColour(st) { return st[2] ? C.shared : mix(st[0]); }
+  function text(x, y, t, o) {
+    o = o || {};
+    return '<text x="' + f1(x) + '" y="' + f1(y) + '" font-size="' + (o.size || 12) + '" fill="' + (o.fill || C.ink2) + '"' +
+      (o.anchor ? ' text-anchor="' + o.anchor + '"' : "") + (o.bold ? ' font-weight="700"' : "") + (o.more || "") + ">" + esc(t) + "</text>";
+  }
+  function line(x1, y1, x2, y2, col, w) {
+    return '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" stroke="' + col + '" stroke-width="' + (w || 1) + '"/>';
+  }
+
+  // ---------------------------------------------------------------- figure
+  function draw(r, W) {
+    var g = E.geometry(r, s), p = r.plan, k = W / E.GEO.figWidth;
+    var L = E.GEO.marginL * k, A = g.axisWidth * k, R = L + A, span = p.dispEnd - p.dispStart;
+    var X = function (bp) { return L + (bp - p.dispStart) / span * A; };
+    var top = 58, hv = g.height * k, y0 = top + hv, o = [];
+    var Yv = function (v) { return y0 - v / g.yTop * hv; };
+
+    o.push(text(L, 22, s.title || LB + " vs " + LA, {size: 17, fill: C.ink, bold: true}));
+    o.push(text(L, 41, reg.chrom + ":" + int(p.start) + "-" + int(p.end) + "  ·  " + int(p.binSize) + " bp bins × " + p.bins +
+      "  ·  " + (s.style === "flow" ? "flow, reach " + int(p.reach) + " bp" : r.layers + " layers of " + num(r.step) + (s.legacy ? "  ·  v0.2.0 calculation" : ""))));
+    var both = s.style === "flow" && s.unchanged === "grey", lw = wide("higher in " + LB) + 15, kx = R - 2 * lw - 12 - (both ? wide("in both") + 27 : 0);
+    [["higher in " + LB, C.gain], ["lower in " + LB, C.loss]].concat(both ? [["in both", C.shared]] : []).forEach(function (q, i) {
+      var x = kx + i * (lw + 12);
+      o.push('<path d="M' + f1(x) + ' 45l10 4.5l-10 4.5z" fill="' + q[1] + '"/>' + text(x + 15, 53.5, q[0], {fill: C.ink}));
+    });
+
+    // velocity panel
+    var clip = '<defs><clipPath id="cv"><rect x="' + f1(L) + '" y="' + top + '" width="' + f1(A) + '" height="' + f1(hv) + '"/></clipPath></defs>';
+    o.push(clip);
+    if (s.envelope !== "none" && !r.empty) {
+      var line0 = steps(r.env, r, X, Yv);
+      o.push('<g clip-path="url(#cv)">');
+      if (s.envelope === "fill") o.push('<path d="' + line0 + "V" + f1(y0) + "H" + f1(L) + 'z" fill="' + C.env + '"/>');
+      o.push('<path d="' + line0 + '" fill="none" stroke="' + C.envEdge + '" stroke-width="1"/></g>');
+    }
+    if (r.flow && !r.empty) {
+      flowPaths(o, r, g, k, L, y0);
+      yAxis(o, L, top, y0, g.yTop, Yv);
+    } else if (!r.empty) {
+      for (var q = 1; q <= r.layers; q++) o.push(line(L, Yv(q * r.step), R, Yv(q * r.step), C.grid, .8));
+      o.push("<g>");
+      for (var y = 0; y < r.layers; y++) for (var j = 0; j < p.bins; j++) {
+        var v = r.V[y * p.bins + j], al = Math.min(1, Math.abs(v) / E.GEO.alphaRamp);
+        if (al <= .02) continue;
+        var cx = X(p.dispStart + (j + .5) * p.binSize), cy = Yv((r.layers - y - .5) * r.step);
+        var d = E.arrow(r.H[y * p.bins + j], v, g).map(function (c) { return f1(cx + c[0] * k) + " " + f1(cy - c[1] * k); });
+        o.push('<path d="M' + d.join("L") + 'z" fill="' + (v >= 0 ? C.gain : C.loss) + '"' + (al < 1 ? ' fill-opacity="' + f1(al) + '"' : "") + "/>");
+      }
+      o.push("</g>");
+      yAxis(o, L, top, y0, g.yTop, Yv);
+    } else {
+      o.push(text(L + A / 2, top + hv / 2, "No signal in this region", {anchor: "middle", size: 14}), line(L, y0, R, y0, C.ink2, .8));
+    }
+    var bottom = y0, tr = null;
+
+    // both signals
+    if (s.tracks) {
+      var ta = y0 + 14, ht = E.GEO.trackHeight * k, tb = ta + ht, m = Math.max(r.envMax, 1e-9) * 1.08;
+      var Yt = function (v) { return tb - Math.max(0, v) / m * ht; };
+      o.push('<path d="' + steps(r.env, r, X, Yt) + "V" + f1(tb) + "H" + f1(L) + 'z" fill="' + C.env + '"/>');
+      o.push('<path d="' + between(r, X, Yt, true) + '" fill="' + C.gain + '" fill-opacity=".28"/>');
+      o.push('<path d="' + between(r, X, Yt, false) + '" fill="' + C.loss + '" fill-opacity=".28"/>');
+      o.push('<path d="' + steps(r.pa, r, X, Yt) + '" fill="none" stroke="' + C.a + '" stroke-width="1.5"/>');
+      o.push('<path d="' + steps(r.pb, r, X, Yt) + '" fill="none" stroke="' + C.b + '" stroke-width="1.5"/>');
+      if (!r.empty) yAxis(o, L, ta, tb, m, Yt);
+      var wb = wide(LB) + 24, wa = wide(LA) + 24, halo = ' stroke="#fff" stroke-width="3" paint-order="stroke"';
+      o.push(line(R - wb, ta + 8, R - wb + 16, ta + 8, C.b, 2.5), text(R - wb + 21, ta + 12, LB, {fill: C.ink, more: halo}));
+      o.push(line(R - wb - wa - 8, ta + 8, R - wb - wa + 8, ta + 8, C.a, 2.5), text(R - wb - wa + 13, ta + 12, LA, {fill: C.ink, more: halo}));
+      bottom = tb; tr = [ta, tb];
+    }
+    if (s.genes && reg.genes.length) bottom = genes(o, X, L, R, bottom + 12, p);
+
+    // genome axis
+    var ax = bottom + (s.genes && reg.genes.length ? 4 : 0), dec = span <= 1.5e6 ? 3 : span <= 1.5e7 ? 2 : 1;
+    o.push(line(L, ax, R, ax, C.ink2, .8));
+    ticks(p.dispStart, p.dispEnd, 6).forEach(function (t) {
+      o.push(line(X(t), ax, X(t), ax + 5, C.ink2, .8), text(X(t), ax + 18, span <= 6e4 ? int(t) : (t / 1e6).toFixed(dec) + " Mb", {anchor: "middle"}));
+    });
+    o.push(text(L + A / 2, ax + 36, reg.chrom, {anchor: "middle"}));
+    var H = Math.ceil(ax + 44);
+    last = {r: r, g: g, W: W, H: H, L: L, A: A, top: top, y0: y0, bottom: ax, tr: tr};
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + f1(W) + " " + H + '" width="' + f1(W) + '" height="' + H + '" font-family="' + FONT +
+      '" role="img" aria-label="Velocity plot"><rect width="100%" height="100%" fill="#fff"/>' + o.join("") + '<g id="hover"></g></svg>';
+  }
+
+  function flowPaths(o, r, g, k, L, y0) {
+    var P = function (c) { return f1(L + c[0] * k) + " " + f1(y0 - c[1] * k); }, heads = "";
+    o.push('<g fill="none" stroke-linecap="round" stroke-linejoin="round" class="flow">');
+    E.flowLines(r, g, s).forEach(function (l) {
+      l.pieces.forEach(function (q) {
+        var d = [];
+        for (var i = q[0]; i < q[1]; i += 2) d.push(P(l.points[i]));       // every second point is smooth enough
+        d.push(P(l.points[q[1]]));
+        o.push('<path d="M' + d.join("L") + '" stroke="' + flowColour(l.styles[q[0]]) + '" stroke-width="' + f1(l.styles[q[0]][1] * s.weight * k / 72) + '"/>');
+      });
+      l.heads.forEach(function (h) { heads += '<path d="M' + h[1].map(P).join("L") + 'z" fill="' + flowColour(l.styles[h[0]]) + '"/>'; });
+    });
+    o.push("</g><g>" + heads + "</g>");
+  }
+
+  function yAxis(o, x, t, b, max, Y) {
+    o.push(line(x, t, x, b, C.ink2, .8));
+    ticks(0, max, 3).forEach(function (v) { o.push(line(x - 5, Y(v), x, Y(v), C.ink2, .8), text(x - 8, Y(v) + 4, num(v, 6), {anchor: "end"})); });
+    var ym = (t + b) / 2, xm = x - 48;
+    o.push(text(xm, ym, "signal", {anchor: "middle", fill: C.ink, more: ' transform="rotate(-90 ' + f1(xm) + " " + f1(ym) + ')"'}));
+  }
+  function steps(v, r, X, Y) {
+    var x0 = r.plan.dispStart, py = t1(Y(v[0])), d = "M" + f1(X(x0)) + " " + py;
+    for (var i = 1; i < v.length; i++) { var y = t1(Y(v[i])); if (y !== py) { d += "H" + f1(X(x0 + i * r.res)) + "V" + y; py = y; } }
+    return d + "H" + f1(X(x0 + v.length * r.res));
+  }
+  /* Area between the two signals where B is higher (up) or lower. */
+  function between(r, X, Y, up) {
+    var a = r.pa, b = r.pb, n = a.length, x0 = r.plan.dispStart, d = "", i = 0;
+    while (i < n) {
+      if (up ? !(b[i] > a[i]) : !(b[i] < a[i])) { i++; continue; }
+      var j = i, fwd = "", back = [], pa = null, pb = null;
+      for (; j < n && (up ? b[j] > a[j] : b[j] < a[j]); j++) {
+        var x = f1(X(x0 + j * r.res)), yb = t1(Y(b[j])), ya = t1(Y(a[j]));
+        if (pb === null) fwd = "M" + x + " " + yb; else if (yb !== pb) fwd += "H" + x + "V" + yb;
+        if (pa !== null && ya !== pa) back.push("H" + x + "V" + pa);
+        pa = ya; pb = yb;
+      }
+      d += fwd + "H" + f1(X(x0 + j * r.res)) + "V" + pa + back.reverse().join("") + "H" + f1(X(x0 + i * r.res)) + "z"; i = j;
+    }
+    return d || "M0 0";
+  }
+
+  function genes(o, X, L, R, y, p) {
+    var lanes = [], rowH = 21, hidden = 0;
+    reg.genes.forEach(function (g) {
+      if (g.end <= p.dispStart || g.start >= p.dispEnd) return;
+      var a = Math.max(L, X(g.start)), b = Math.min(R, Math.max(X(g.end), X(g.start) + 1.5)), w = wide(g.name) + 6;
+      var side = b + w <= R ? "r" : a - w >= L ? "l" : "m";
+      var from = side === "l" ? a - w : a, to = side === "r" ? b + w : b, n = 0;
+      while (n < lanes.length && lanes[n] > from - 6) n++;
+      if (n >= 6) { hidden++; return; }
+      lanes[n] = to;
+      var c = y + n * rowH + 9, col = C.ink2, dir = g.strand === "-" ? -1 : 1;
+      o.push(line(a, c, b, c, col, 1));
+      if (g.strand !== ".") for (var x = a + 14; x < b - 5; x += 30) o.push('<path d="M' + f1(x - 2.5 * dir) + " " + (c - 3) + "l" + 3.5 * dir + " 3l" + -3.5 * dir + ' 3" fill="none" stroke="' + col + '"/>');
+      [[g.exons, 6], [g.cds, 12]].forEach(function (q) {
+        q[0].forEach(function (e) {
+          var ea = Math.max(L, X(e[0])), eb = Math.min(R, X(e[1]));
+          if (eb > L && ea < R) o.push('<rect x="' + f1(ea) + '" y="' + (c - q[1] / 2) + '" width="' + f1(Math.max(1, eb - ea)) + '" height="' + q[1] + '" fill="' + col + '"/>');
+        });
+      });
+      var halo = ' font-style="italic" stroke="#fff" stroke-width="4" paint-order="stroke"';
+      if (side === "r") o.push(text(b + 5, c + 4, g.name, {fill: C.ink, more: ' font-style="italic"'}));
+      else if (side === "l") o.push(text(a - 5, c + 4, g.name, {fill: C.ink, anchor: "end", more: ' font-style="italic"'}));
+      else o.push(text((a + b) / 2, c + 4, g.name, {fill: C.ink, anchor: "middle", more: halo}));
+    });
+    var h = Math.max(1, lanes.length) * rowH;
+    if (hidden) { o.push(text(R, y + h + 10, "+ " + hidden + " more genes", {anchor: "end", size: 11})); h += 14; }
+    return y + h;
+  }
+
+  // ---------------------------------------------------------------- state
+  function setRegion(i) {
+    reg = D.regions[i];
+    if (!reg.data) reg.data = {native: reg.native, tracks: reg.tracks.map(function (t) { return E.unpack(t, reg.dataStart); })};
+    view = [reg.start, reg.end];
+    $("genesRow").hidden = !reg.genes.length;
+    render();
+  }
+
+  /* Keep the view and its hidden flank bins inside the embedded data. */
+  function moveTo(a, b) {
+    var lo = reg.dataStart, hi = reg.data.tracks[0].end, len = Math.max(50, Math.round(b - a)), mid = (a + b) / 2, p, i;
+    for (i = 0; i < 400; i++) {
+      p = E.makePlan(0, len, s, reg.native);
+      if ((p.bins + 2 * p.flank) * p.binSize + 1 <= hi - lo || len <= 50) break;
+      len = Math.max(50, Math.floor(len * .98));
+    }
+    a = Math.max(0, Math.round(mid - len / 2));
+    for (i = 0; i < 3; i++) {
+      p = E.makePlan(a, a + len, s, reg.native);
+      if (p.fetchStart < lo) a += lo - p.fetchStart; else if (p.fetchEnd > hi) a -= p.fetchEnd - hi;
+    }
+    view = [a, a + len];
+    render();
+  }
+
+  function render() { if (!frame) frame = requestAnimationFrame(function () { frame = 0; paint(); }); }
+
+  function paint() {
+    var r = E.compute(reg.data, view[0], view[1], s), W = Math.max(560, $("stage").clientWidth);
+    $("figure").innerHTML = draw(r, W);
+    $("tip").hidden = true;
+    sync(r);
+    $("cmd").textContent = E.command(D.files, reg.chrom, r, s);
+    var n = reg.warnings.slice();
+    if (r.outside) n.push("The hidden bins beside this view reach past the data in this page, so " + (s.style === "flow" ? "the flow near the edges" : "arrows in the outermost columns") + " can differ from the command line. Use " + (s.style === "flow" ? "a shorter reach" : "more bins") + " or a smaller region.");
+    if (r.plan.binSize < reg.native) n.push("The bins (" + r.plan.binSize + " bp) are finer than the tracks (" + reg.native + " bp), so neighbouring bins repeat values.");
+    if (!r.empty && s.envelope !== "none" && r.envMax > 1.5 * r.max) n.push("The shape is cut off at the top because the signal is more than 1.5 times the value set for the top.");
+    $("notes").innerHTML = n.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+  }
+
+  function set(id, v) { if (document.activeElement !== $(id) || $(id).type === "range") $(id).value = v; }
+  function sync(r) {
+    set("region", reg.chrom + ":" + int(view[0]) + "-" + int(view[1])); $("region").classList.remove("bad");
+    set("bins", r.plan.bins); $("binsOut").textContent = r.plan.bins + " × " + int(r.plan.binSize) + " bp"; set("binSize", r.plan.binSize);
+    $("binsAuto").setAttribute("aria-pressed", s.binMode === "auto");
+    set("layers", r.layers); $("layersOut").textContent = r.layers; $("layersAuto").setAttribute("aria-pressed", !s.layers);
+    $("maxOut").textContent = num(r.max, 4); $("maxAuto").setAttribute("aria-pressed", !s.max); set("maxNum", num(r.max, 4));
+    if (document.activeElement !== $("max") || !s.max) $("max").value = r.autoMax > 0 ? Math.round(100 * Math.log10(r.max / r.autoMax)) : 0;
+    set("arrow", s.arrow); $("arrowOut").textContent = Math.round(s.arrow * 100) + "%";
+    set("height", s.height); $("heightOut").textContent = Math.round(s.height * 100) + "%";
+    document.querySelectorAll("[data-for]").forEach(function (e) { e.hidden = e.getAttribute("data-for") !== s.style; });
+    document.querySelectorAll("[name=style]").forEach(function (e) { e.checked = e.value === s.style; });
+    $("maxLabel").textContent = s.style === "flow" ? "Signal scale" : "Signal at top layer";
+    var reach = s.style === "flow" ? r.plan.reach : 0;
+    if (reach) { $("reachOut").textContent = int(reach) + " bp"; if (document.activeElement !== $("reach") || !s.reach) $("reach").value = reachPos(reach); }
+    $("reachAuto").setAttribute("aria-pressed", !s.reach);
+    set("minMove", s.minMove); $("minMoveOut").textContent = s.minMove ? "below " + num(s.minMove * 100) + "%" : "off";
+    set("density", s.density); $("densityOut").textContent = Math.round(s.density * 100) + "%";
+    set("weight", s.weight); $("weightOut").textContent = Math.round(s.weight * 100) + "%";
+    if (document.activeElement !== $("minChange")) $("minChange").value = 100 * Math.log(s.minChange / .001) / Math.log(300);
+    $("minChangeOut").textContent = "below " + num(s.minChange * 100) + "%"; set("minChangeNum", num(s.minChange * 100));
+    $("unchanged").value = s.unchanged;
+    set("title", s.title); $("title").placeholder = LB + " vs " + LA;
+    $("smooth").value = s.smooth; $("envelope").checked = s.envelope !== "none";
+    ["tracks", "genes", "legacy"].forEach(function (k) { $(k).checked = s[k]; });
+  }
+
+  // ---------------------------------------------------------------- controls
+  function on(id, ev, fn) { $(id).addEventListener(ev, function (e) { fn(e.target, e); render(); }); }
+  /* Reach slider: 0-100 = 1-40% of the view on a log scale. */
+  function reachPos(bp) { return Math.round(100 * Math.log(bp / (view[1] - view[0]) * 100) / Math.log(40)); }
+  function reachAt(pos) { var v = (view[1] - view[0]) / 100 * Math.pow(40, pos / 100); return Math.max(1, Math.round(+v.toPrecision(2))); }
+  document.querySelectorAll("[name=style]").forEach(function (e) { e.addEventListener("change", function () { s.style = e.value; moveTo(view[0], view[1]); }); });
+  on("reach", "input", function (t) { s.reach = reachAt(+t.value); });
+  on("reachAuto", "click", function () { s.reach = 0; });
+  /* Weak changes: slider 0-100 = 0.1-30% on a log scale. */
+  on("minChange", "input", function (t) { s.minChange = +(.001 * Math.pow(300, t.value / 100)).toPrecision(2); });
+  on("minChangeNum", "input", function (t) { var v = +t.value; if (v > 0 && v <= 100) s.minChange = +(v / 100).toPrecision(6); });
+  ["density", "weight", "minMove"].forEach(function (k) { on(k, "input", function (t) { s[k] = +t.value; }); });
+  on("bins", "input", function (t) { s.binMode = "n"; s.bins = +t.value; });
+  on("binSize", "input", function (t) { var v = Math.floor(+t.value); if (v >= 1 && (view[1] - view[0]) / v <= 1000) { s.binMode = "size"; s.binSize = v; } });
+  on("binsAuto", "click", function () { s.binMode = "auto"; });
+  on("layers", "input", function (t) { s.layers = +t.value; });
+  on("layersAuto", "click", function () { s.layers = 0; });
+  on("max", "input", function (t) { if (last.r.autoMax > 0) s.max = +(last.r.autoMax * Math.pow(10, t.value / 100)).toPrecision(4); });
+  on("maxNum", "input", function (t) { if (+t.value > 0) s.max = +t.value; });
+  on("maxAuto", "click", function () { s.max = 0; });
+  on("arrow", "input", function (t) { s.arrow = +t.value; });
+  on("height", "input", function (t) { s.height = +t.value; });
+  on("unchanged", "change", function (t) { s.unchanged = t.value; });
+  on("smooth", "change", function (t) { s.smooth = t.value; });
+  on("envelope", "change", function (t) { s.envelope = t.checked ? (D.init.envelope === "line" ? "line" : "fill") : "none"; });
+  ["tracks", "genes", "legacy"].forEach(function (k) { on(k, "change", function (t) { s[k] = t.checked; }); });
+  on("title", "input", function (t) { s.title = t.value; });
+  on("reset", "click", function () { s = Object.assign({}, D.init); });
+  $("home").onclick = function () { view = [reg.start, reg.end]; render(); };
+  function zoom(f, at) { var len = view[1] - view[0], c = at === undefined ? (view[0] + view[1]) / 2 : at, q = (c - view[0]) / len; moveTo(c - q * len * f, c + (1 - q) * len * f); }
+  $("zoomIn").onclick = function () { zoom(1 / 1.5); };
+  $("zoomOut").onclick = function () { zoom(1.5); };
+  $("go").onsubmit = function (e) {
+    e.preventDefault();
+    var m = /^\s*(?:([^\s:]+)\s*:)?\s*([\d,]+)\s*[-:]\s*([\d,]+)\s*$/.exec($("region").value), a = m && +m[2].replace(/,/g, ""), b = m && +m[3].replace(/,/g, "");
+    if (m && (!m[1] || m[1] === reg.chrom) && b > a && b > reg.dataStart && a < reg.data.tracks[0].end) { $("region").blur(); moveTo(a, b); return; }
+    $("region").classList.add("bad");
+    $("notes").innerHTML = "<li>" + esc("This page holds " + reg.chrom + ":" + int(reg.dataStart) + "-" + int(reg.data.tracks[0].end) + ". For another region run signalvelocity --viewer again.") + "</li>";
+  };
+  if (["bin", "none"].indexOf(s.smooth) < 0) $("smooth").add(new Option(s.smooth + " bp mean", s.smooth));
+  $("fromA").textContent = LA; $("toB").textContent = LB;
+  if (D.regions.length > 1) {
+    D.regions.forEach(function (r, i) { $("regions").add(new Option(r.name || r.chrom + ":" + int(r.start) + "-" + int(r.end), i)); });
+    $("regions").hidden = false; $("regions").onchange = function () { setRegion(+this.value); };
+  }
+
+  // ---------------------------------------------------------------- pointer
+  var drag = null, fig = $("figure");
+  function where(e) {
+    var b = fig.getBoundingClientRect(), k = last.W / b.width, p = last.r.plan, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k;
+    return {x: x, y: y, px: e.clientX - b.left, py: e.clientY - b.top, w: b.width, bp: p.dispStart + (x - last.L) / last.A * (p.dispEnd - p.dispStart), perPx: (p.dispEnd - p.dispStart) / last.A * k};
+  }
+  fig.addEventListener("pointerdown", function (e) { if (e.button) return; drag = {x: e.clientX, view: view.slice(), per: where(e).perPx}; fig.setPointerCapture(e.pointerId); });
+  fig.addEventListener("pointermove", function (e) {
+    if (drag) {
+      var d = (drag.x - e.clientX) * drag.per;
+      if (Math.abs(drag.x - e.clientX) > 3 || fig.classList.contains("drag")) { fig.classList.add("drag"); moveTo(drag.view[0] + d, drag.view[1] + d); }
+      return;
+    }
+    hover(where(e));
+  });
+  ["pointerup", "pointercancel"].forEach(function (n) { fig.addEventListener(n, function () { drag = null; fig.classList.remove("drag"); }); });
+  fig.addEventListener("pointerleave", function () { $("tip").hidden = true; var h = $("hover"); if (h) h.innerHTML = ""; });
+  fig.addEventListener("wheel", function (e) { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(Math.exp(Math.max(-50, Math.min(50, e.deltaY)) * .006), where(e).bp); }, {passive: false});
+
+  function hover(q) {
+    var r = last.r, p = r.plan, j = Math.floor((q.bp - p.dispStart) / p.binSize), tip = $("tip");
+    if (j < 0 || j >= p.bins || q.y < last.top || q.y > last.bottom || r.empty) { tip.hidden = true; $("hover").innerHTML = ""; return; }
+    var w = last.A / p.bins, x = last.L + j * w, a = r.a[j], b = r.b[j], st = p.dispStart + j * p.binSize, h = "";
+    var rows = [[LA, num(a, 4)], [LB, num(b, 4)], ["Difference", (b > a ? "+" : "") + num(b - a, 3)]];
+    h += '<rect x="' + f1(x) + '" y="' + last.top + '" width="' + f1(w) + '" height="' + f1(last.bottom - last.top) + '" fill="' + C.ink + '" fill-opacity=".07"/>';
+    var v = (last.y0 - q.y) / (last.y0 - last.top) * last.g.yTop, k = Math.floor(v / r.step);
+    if (r.flow) {
+      var i = j + p.flank, S = r.flow.S[i], mv = r.flow.D[i] - S, J = r.flow.J[i], sg = function (x) { return (x > 0 ? "+" : "") + num(x, 3); };
+      rows.push(["  by movement " + (J > 0 ? "→" : "←"), sg(mv)], ["  gained or lost in place", sg(S)]);
+    } else if (q.y <= last.y0 && k >= 0 && k < r.layers) {
+      var c = (r.layers - 1 - k) * p.bins + j, V = r.V[c], H = r.H[c];
+      rows.push(["Layer " + (k + 1), num(k * r.step) + " to " + num((k + 1) * r.step)], ["Arrow up/down", (V > 0 ? "+" : "") + V.toFixed(2)], ["Arrow left/right", (H > 0 ? "+" : "") + H.toFixed(2)]);
+      var ch = (last.y0 - last.top) * r.step / last.g.yTop;
+      h += '<rect x="' + f1(x) + '" y="' + f1(last.y0 - (k + 1) * ch) + '" width="' + f1(w) + '" height="' + f1(ch) + '" fill="none" stroke="' + C.ink2 + '"/>';
+    }
+    $("hover").innerHTML = h;
+    tip.innerHTML = '<div class="head">' + int(st) + "-" + int(st + p.binSize) + "</div><table>" + rows.map(function (t) { return "<tr><td>" + esc(t[0]) + "</td><td>" + esc(t[1]) + "</td></tr>"; }).join("") + "</table>";
+    tip.hidden = false;
+    tip.style.left = (q.px + 16 + tip.offsetWidth > q.w ? q.px - 16 - tip.offsetWidth : q.px + 16) + "px";
+    tip.style.top = Math.max(0, q.py - 20) + "px";
+  }
+
+  // ---------------------------------------------------------------- export
+  function svgText() { var c = fig.querySelector("svg").cloneNode(true), h = c.querySelector("#hover"); h.parentNode.removeChild(h); return new XMLSerializer().serializeToString(c); }
+  function save(blob, ext) {
+    var a = document.createElement("a"), n = [LB, "vs", LA].join("_") + "." + reg.chrom + "_" + view[0] + "_" + view[1] + ".velocity." + ext;
+    a.href = URL.createObjectURL(blob); a.download = n.replace(/[^A-Za-z0-9._-]+/g, "_"); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  $("saveSvg").onclick = function () { save(new Blob([svgText()], {type: "image/svg+xml"}), "svg"); };
+  $("savePng").onclick = function () {
+    var im = new Image(), k = 3, W = last.W, H = last.H;
+    im.onload = function () {
+      var c = document.createElement("canvas"); c.width = W * k; c.height = H * k; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      c.toBlob(function (b) { save(b, "png"); }, "image/png");
+    };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText());
+  };
+  $("copy").onclick = function () {
+    var b = this, ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    function old() { var g = getSelection(), q = document.createRange(); q.selectNodeContents($("cmd")); g.removeAllRanges(); g.addRange(q); if (document.execCommand("copy")) ok(); }
+    if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText($("cmd").textContent).then(ok, old); else old();
+  };
+
+  addEventListener("resize", render);
+  setRegion(0);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Examples from public data
 
-Eight regions from five public studies. Every example has an interactive page (HTML) and two figures (PNG): the
+Twelve examples from six public studies. Every example has an interactive page (HTML) and two figures (PNG): the
 published **arrows** and the **flow** style. Red = more signal in condition B, blue = less, grey
 flow lines = signal present in both.
 
@@ -12,6 +12,10 @@ from this folder; it works without internet or installation. See [Interactive vi
 
 | Example | GEO series | Condition A | Condition B | Genome | Paper |
 |---|---|---|---|---|---|
+| [FXN, H3K4me3](#fxn-h3k4me3) | [GSE196619](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE196619) | [GSM5896874](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896874), [GSM5896875](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896875), DMSO | [GSM5896894](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896894), [GSM5896895](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896895), SynGR1 | hg38 | [Brandon 2026, Nat Cell Biol](https://doi.org/10.1038/s41556-026-02044-1) |
+| [FXN, H3K9me3](#fxn-h3k9me3) | [GSE196619](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE196619) | [GSM9853421](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9853421), [GSM9853429](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9853429), DMSO | [GSM9853423](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9853423), [GSM9853431](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9853431), SynGR1 | hg38 | [Brandon 2026, Nat Cell Biol](https://doi.org/10.1038/s41556-026-02044-1) |
+| [FXN, HP1α](#fxn-hp1α) | [GSE196619](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE196619) | [GSM5896882](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896882), [GSM5896883](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896883), DMSO | [GSM5896902](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896902), [GSM5896903](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896903), SynGR1 | hg38 | [Brandon 2026, Nat Cell Biol](https://doi.org/10.1038/s41556-026-02044-1) |
+| [FXN, HP1γ](#fxn-hp1γ) | [GSE196619](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE196619) | [GSM5896890](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896890), [GSM5896891](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896891), DMSO | [GSM5896910](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896910), [GSM5896911](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5896911), SynGR1 | hg38 | [Brandon 2026, Nat Cell Biol](https://doi.org/10.1038/s41556-026-02044-1) |
 | [HOXA, H3K4me3](#hoxa-h3k4me3) | [GSE60240](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60240) | [GSM1468401](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468401), WT | [GSM1468402](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468402), CTCF site deleted | mm9 | [Narendra 2015, Science](https://doi.org/10.1126/science.1262088) |
 | [HOXA, H3K27me3](#hoxa-h3k27me3) | [GSE60240](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60240) | [GSM1468398](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468398), WT | [GSM1468399](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468399), CTCF site deleted | mm9 | [Narendra 2015, Science](https://doi.org/10.1126/science.1262088) |
 | [SUV39H2, PRO-seq](#suv39h2-pro-seq) | [GSE144786](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144786) | [GSM4296314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296314), 0 h | [GSM4296315](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296315), 1 h auxin (NELF-C degraded) | hg19 | [Aoi 2020, Mol Cell](https://doi.org/10.1016/j.molcel.2020.02.014) |
@@ -23,6 +27,59 @@ from this folder; it works without internet or installation. See [Interactive vi
 
 The signal is plotted as deposited in GEO, without further normalisation. Gene models are UCSC refGene. The pages contain
 only the region and its surroundings; further out the signal is shown as 0. If you use these data, please cite the original papers.
+
+The four *FXN* examples are the panels of Fig. 1c–f of the paper that introduced velocity plots, with the same region, bins (50 bp)
+and layers (5). Each track is the mean of the two IP replicates listed, without subtraction of the input; with `--legacy` and the
+region `chr9:69,035,300-69,039,300`, these tracks give the published arrows. GEO calls the compound SynTEF1. To make such a mean yourself:
+`bigwigAverage -b rep1.bw rep2.bw -bs 1 -o mean.bw` (deepTools).
+
+## FXN, H3K4me3
+
+Lymphoblasts of a Friedreich ataxia patient (GM15850) after 24 h with SynGR1, which switches on the silenced *FXN* gene: H3K4me3 widens into the gene body. Total signal rises 1.2 times, and the summit stays in place.
+
+`chr9:69,035,000-69,039,600` (hg38) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/FXN_H3K4me3.viewer.html)** · [arrows PNG](FXN_H3K4me3.arrows.png) · [flow PNG](FXN_H3K4me3.flow.png)
+
+![FXN, H3K4me3: arrows](FXN_H3K4me3.arrows.png)
+
+![FXN, H3K4me3: flow](FXN_H3K4me3.flow.png)
+
+*Note:* The published figure describes a 3' movement into the gene body. The flow lines are vertical, because signal is gained on the right and hardly lost anywhere: the peak widens and does not shift.
+
+## FXN, H3K9me3
+
+The same cells and region: H3K9me3 rises 1.6 times, most of all between the promoter and the GAA repeat in intron 1.
+
+`chr9:69,035,000-69,039,600` (hg38) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/FXN_H3K9me3.viewer.html)** · [arrows PNG](FXN_H3K9me3.arrows.png) · [flow PNG](FXN_H3K9me3.flow.png)
+
+![FXN, H3K9me3: arrows](FXN_H3K9me3.arrows.png)
+
+![FXN, H3K9me3: flow](FXN_H3K9me3.flow.png)
+
+*Note:* Nearly all change is gain in place.
+
+## FXN, HP1α
+
+The same cells and region: HP1α rises 1.6 times over the promoter and the first intron.
+
+`chr9:69,035,000-69,039,600` (hg38) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/FXN_HP1a.viewer.html)** · [arrows PNG](FXN_HP1a.arrows.png) · [flow PNG](FXN_HP1a.flow.png)
+
+![FXN, HP1α: arrows](FXN_HP1a.arrows.png)
+
+![FXN, HP1α: flow](FXN_HP1a.flow.png)
+
+*Note:* Low signal (at most 5), so small features are partly noise. The flow lines that start in the blue part upstream of the gene rest on one small loss; most of the change is gain in place.
+
+## FXN, HP1γ
+
+The same cells and region: the HP1γ peak at the promoter doubles in height.
+
+`chr9:69,035,000-69,039,600` (hg38) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/FXN_HP1g.viewer.html)** · [arrows PNG](FXN_HP1g.arrows.png) · [flow PNG](FXN_HP1g.flow.png)
+
+![FXN, HP1γ: arrows](FXN_HP1g.arrows.png)
+
+![FXN, HP1γ: flow](FXN_HP1g.flow.png)
+
+*Note:* Nearly all change is gain in place. HP1γ is called HP1y in GEO.
 
 ## HOXA, H3K4me3
 
@@ -129,4 +186,4 @@ pyGenomeTracks):
 python docs/examples/make_examples.py
 ```
 
-The command shown on each page names the original GEO files. To run it, download the two files from the GEO samples above first.
+The command shown on each page names the original GEO files. To run it, download the files from the GEO samples above first (for FXN, average the replicates as shown above).

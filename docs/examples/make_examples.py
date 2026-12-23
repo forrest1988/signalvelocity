@@ -1,6 +1,6 @@
 """Rebuilds the example pages and figures in this folder from the public GEO files.
 
-    python make_examples.py [--data DIR]
+    python make_examples.py [--data DIR] [--only NAME ...]
 
 Reads only the needed windows of the GEO bigWigs (a few MB in total) and the UCSC refGene models into DIR
 (default: a temporary folder; files already in DIR are reused). Then writes for every example:
@@ -22,7 +22,8 @@ from signalvelocity.tracks import Region, Track
 from signalvelocity.viewer import viewer_html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOXA = ("mm9", "chr6", 52_055_000, 52_250_000)        # windows read from GEO: assembly, chromosome, start, end
+FXN = ("hg38", "chr9", 69_024_000, 69_052_000)          # windows read from GEO: assembly, chromosome, start, end
+HOXA = ("mm9", "chr6", 52_055_000, 52_250_000)
 SUV39H2 = ("hg19", "chr10", 14_919_500, 14_922_600)
 RAB8B = ("hg19", "chr15", 63_480_400, 63_483_500)
 FLCN = ("hg19", "chr17", 17_138_600, 17_141_900)
@@ -31,8 +32,27 @@ LHX2 = ("hg19", "chr9", 126_600_000, 126_960_000)
 ZMYND8 = ("hg19", "chr20", 45_940_000, 46_030_000)
 PRO0, PRO1 = "GSM4296314_PRO-seq-01-NELFC-AID-0h.{}.bw", "GSM4296315_PRO-seq-02-NELFC-AID-1h.{}.bw"
 
-# name: (window, region start, region end, bin size or None, title, (label, local name, GEO file) for A and B)
+
+
+def fxn(mark, title, dmso, syngr1):
+    """One panel of Brandon et al. 2026, Fig. 1c-f: mean of the two IP replicates in GEO (compound named SynTEF1 there)."""
+    return (FXN, 69_035_000, 69_039_600, 50, f"{title} at FXN: SynGR1 vs DMSO",
+            ("DMSO", f"FXN_{mark}_DMSO", dmso), ("SynGR1", f"FXN_{mark}_SynGR1", syngr1))
+
+
+def geo_2022(first, condition, mark):
+    return tuple(f"GSM{first + i}_ChIPseq_{condition}_{mark}_IP_rep{i + 1}.bw" for i in (0, 1))
+
+
+LAYERS = 5        # of the FXN examples, as published; the others use the automatic number
+# name: (window, region start, region end, bin size or None, title, (label, local name, GEO file or replicates) for A and B)
 EXAMPLES = {
+    "FXN_H3K4me3": fxn("H3K4me3", "H3K4me3", geo_2022(5896874, "DMSO", "H3K4me3"), geo_2022(5896894, "SynTEF1", "H3K4me3")),
+    "FXN_H3K9me3": fxn("H3K9me3", "H3K9me3",
+                       ("GSM9853421_2495044_K9me3_DMSO_R2_IP.hg38.bw", "GSM9853429_2495052_K9me3_DMSO_R3_IP.hg38.bw"),
+                       ("GSM9853423_2495046_K9me3_SynTEF1_R2_IP.hg38.bw", "GSM9853431_2495054_K9me3_SynTEF1_R3_IP.hg38.bw")),
+    "FXN_HP1a": fxn("HP1a", "HP1\u03b1", geo_2022(5896882, "DMSO", "HP1a"), geo_2022(5896902, "SynTEF1", "HP1a")),
+    "FXN_HP1g": fxn("HP1g", "HP1\u03b3", geo_2022(5896890, "DMSO", "HP1y"), geo_2022(5896910, "SynTEF1", "HP1y")),
     "HOXA_H3K4me3": (HOXA, 52_120_000, 52_185_000, None, "H3K4me3: CTCF-site deletion vs WT",
                      ("WT", "HOXA_H3K4me3_WT", "GSM1468401_H3K4me3.MN.WT.bw"),
                      ("CTCF del", "HOXA_H3K4me3_d56", "GSM1468402_H3K4me3.MN.d56.bw")),
@@ -63,17 +83,32 @@ def geo_url(name):
     return f"https://ftp.ncbi.nlm.nih.gov/geo/samples/{gsm[:-3]}nnn/{gsm}/suppl/{name}"
 
 
-def fetch_signal(path, window, geo_file):
-    """Copy one window of a GEO bigWig. Minus-strand PRO-seq is negative in GEO and stored here as positive."""
+def fetch_signal(path, window, geo_files):
+    """Copy one window of a GEO bigWig, or the mean of several (bases without data count as 0).
+
+    Minus-strand PRO-seq is negative in GEO and stored here as positive.
+    """
     _, chrom, start, end = window
-    src = pyBigWig.open(geo_url(geo_file))
-    name = chrom if chrom in src.chroms() else chrom[3:]
-    size, runs = src.chroms()[name], src.intervals(name, start, end) or []
-    src.close()
+    geo_files = (geo_files,) if isinstance(geo_files, str) else geo_files
+    found = []
+    for geo_file in geo_files:
+        src = pyBigWig.open(geo_url(geo_file))
+        name = chrom if chrom in src.chroms() else chrom[3:]
+        size, runs = src.chroms()[name], src.intervals(name, start, end) or []
+        src.close()
+        found.append([(max(r[0], start), min(r[1], end), abs(r[2]) if "PRO-seq" in geo_file else r[2]) for r in runs])
+    runs = found[0]
+    if len(found) > 1:
+        per_base = np.zeros((len(found), end - start))
+        for values, part in zip(per_base, found):
+            for a, b, v in part:
+                values[a - start:b - start] = v
+        mean = per_base.mean(0)
+        cuts = np.concatenate([[0], np.flatnonzero(np.diff(mean)) + 1, [end - start]])
+        runs = [(int(a) + start, int(b) + start, float(mean[a])) for a, b in zip(cuts[:-1], cuts[1:])]
     out = pyBigWig.open(path, "w")
     out.addHeader([(chrom, size)])
-    out.addEntries([chrom] * len(runs), [max(r[0], start) for r in runs], ends=[min(r[1], end) for r in runs],
-                   values=np.array([abs(r[2]) if "PRO-seq" in geo_file else r[2] for r in runs], float).tolist())
+    out.addEntries([chrom] * len(runs), [r[0] for r in runs], ends=[r[1] for r in runs], values=[float(r[2]) for r in runs])
     out.close()
 
 
@@ -97,6 +132,7 @@ def fetch_genes(path, window):
 def build(name, data):
     window, start, end, bin_size, title, a, b = EXAMPLES[name]
     asm, chrom, lo, _ = window
+    layers = LAYERS if name.startswith("FXN_") else None
     bw = {}
     for _, local, geo_file in (a, b):
         bw[local] = os.path.join(data, local + ".bw")
@@ -110,11 +146,11 @@ def build(name, data):
         fetch_genes(genes, window)
 
     ta, tb = Track(bw[a[1]], a[0]), Track(bw[b[1]], b[0])
-    page = viewer_html(ta, tb, [Region(chrom, start, end)], Settings(bin_size=bin_size, title=title), genes)
-    for local, geo_file in (a[1:], b[1:]):             # the page's command names the GEO file, not a local path
+    page = viewer_html(ta, tb, [Region(chrom, start, end)], Settings(bin_size=bin_size, layers=layers, title=title), genes)
+    for local, geo_file in (a[1:], b[1:]):             # the page's command names the GEO file (or the average), not a local path
         old = json.dumps(os.path.abspath(bw[local]))
         assert page.count(old) == 1, old
-        page = page.replace(old, json.dumps(geo_file))
+        page = page.replace(old, json.dumps(geo_file if isinstance(geo_file, str) else f"{local}.average.bw"))
     with open(os.path.join(HERE, f"{name}.viewer.html"), "w", encoding="utf-8") as fh:
         fh.write(page)
 
@@ -122,7 +158,7 @@ def build(name, data):
     with tempfile.TemporaryDirectory() as tmp:
         for style in ("arrows", "flow"):
             ini = os.path.join(tmp, f"{style}.ini")
-            grid = ["-s", str(bin_size)] if bin_size else []
+            grid = (["-s", str(bin_size)] if bin_size else []) + (["-l", str(layers)] if layers else [])
             calls = (["ini", "-a", bw[a[1]], "-b", bw[b[1]], "--labels", a[0], b[0], "--title", title, "--genes", genes,
                       "--region", region, "--style", style, "-o", ini] + grid,
                      ["--tracks", ini, "--region", region, "--dpi", "130", "--width", "26", "--fontSize", "9",
@@ -141,10 +177,11 @@ def build(name, data):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", help="folder for the fetched windows")
+    ap.add_argument("--only", nargs="+", choices=EXAMPLES, default=list(EXAMPLES), help="build only these")
     ns = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         folder = os.path.abspath(ns.data or tmp)
         os.makedirs(folder, exist_ok=True)
         with ProcessPoolExecutor(4) as pool:
-            for done in pool.map(build, EXAMPLES, [folder] * len(EXAMPLES)):
+            for done in pool.map(build, ns.only, [folder] * len(ns.only)):
                 print(done, flush=True)

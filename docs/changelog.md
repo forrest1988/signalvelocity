@@ -18,6 +18,8 @@ Newest first.
 - `--unchanged grey|hide|colour` for the flow style (also in the viewer and as `unchanged` in the pyGenomeTracks track).
   New default `grey`: flow lines have colour only between the lower and the higher track, where the conditions differ.
   Before, lines kept their colour down to 0, which made small changes on high signal look large. `colour` = old look.
+- `docs/examples/`: the four *FXN* panels of Fig. 1c–f of the paper (H3K4me3, H3K9me3, HP1α, HP1γ), drawn from the GEO files.
+  `make_examples.py --only NAME` rebuilds single examples.
 - `docs/examples/`: eight regions from five public GEO datasets as interactive pages and PNG figures (arrows and
   flow), with accession numbers; `make_examples.py` rebuilds them from GEO. Online: https://forrest1988.github.io/signalvelocity/examples/
 - One-command interface: `signalvelocity -a A.bw -b B.bw -r chr:start-end`. Reads bigWig
