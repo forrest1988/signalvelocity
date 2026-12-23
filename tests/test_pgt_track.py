@@ -64,12 +64,12 @@ def test_flow_style_draws_the_lines_of_the_command(bws, tmp_path):
     from matplotlib.collections import LineCollection
     from signalvelocity.flow import Tracer, pieces
     from signalvelocity.pipeline import region_flow
-    ini = section(*bws, "style = flow\nreach = 300\nline_density = 1.2\nunchanged = hide\n")
+    ini = section(*bws, "style = flow\nreach = 300\nmin_move = 0.1\nline_density = 1.2\nunchanged = hide\n")
     for flip in (False, True):
         fig, q = render(ini, tmp_path, decreasing=flip)
         (lc,) = [c for ax in fig.axes for c in ax.collections if isinstance(c, LineCollection)]
         assert not q
-    s = Settings(bins=80, style="flow", reach=300)
+    s = Settings(bins=80, style="flow", reach=300, min_move=0.1)
     plan, sig, f, _ = compute(Track(bws[0]), Track(bws[1]), Region(*REG), s)
     ax = lc.axes
     box, dpi = ax.get_window_extent(), fig.dpi

@@ -59,7 +59,7 @@ signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO \
 
 - **Arrows | Flow** switches between the published arrows and the [flow style](#flow-style).
 - Sliders redraw the plot at once: bins, signal scale and panel height; layers and arrow size for arrows; reach, line
-  density, line weight, hiding weak changes and shared signal for flow.
+  density, line weight, small changes and shared signal for flow.
 - Drag the plot to move along the genome; Ctrl (⌘) + scroll or the buttons to zoom; hover a bin to read its values.
 - **Command for this view** is the `signalvelocity` call that draws the same plot as PDF/PNG with all tables.
   **Save SVG** and **Save PNG** save what you see (genes included).
@@ -82,15 +82,16 @@ signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO --
 ![Arrows and flow for four simulated changes](docs/img/example_flow_simulated.png)
 
 Lines that sink (blue) mark lost signal and lines that rise (red) mark gained signal. A line that runs sideways from
-blue to red marks signal that is better explained by movement. Growth or loss in place gives nearly vertical lines.
+blue to red marks signal that is better explained by movement. Growth or loss in place gives vertical lines.
 Colour marks only the part that differs, between the lower and the higher track. Below the lower track the signal is the
 same in both conditions, and the lines are grey.
 
 | What | Default | Override |
 |---|---|---|
 | Reach: how far signal may move before separate loss and gain become the simpler explanation | a tenth of the region | `--reach BP` |
-| Line density | 2 (lines about 0.06 in apart; 1 = 0.115 in) | `--line-density 3` |
-| Line width | 0.5 (within a plot, thicker = stronger change) | `--line-weight 1` |
+| Weakest change that takes part in movement; weaker ones stay in place | 4% of the maximum | `--min-move 0.1` (0 = all) |
+| Line density | 2.5 (lines about 0.05 in apart; 1 = 0.115 in) | `--line-density 2` |
+| Line width | 0.15 (within a plot, thicker = stronger change) | `--line-weight 0.5` |
 | Weakest change that gets a line | 1% of the maximum | `--min-change 0.04` |
 | Lines in signal shared by both tracks | grey | `--unchanged hide` (no lines there) or `colour` |
 
@@ -99,8 +100,13 @@ the *simplest explanation* of the change, not proof that the same molecules move
 explained by movement, so state it with the figure and check that the conclusion holds for a shorter and a longer
 reach (the viewer has a slider).
 
-The low default of `--min-change` also shows small differences, which can be noise between two similar tracks. Raise the
-value (e.g. 0.04) to hide them.
+Signal can only leave a place that loses signal and only arrive at a place that gains it. If a region has only gains or
+only losses, nothing is drawn as movement. A loss next to an unrelated gain still looks like a shift: the two tracks
+cannot tell the difference.
+
+The low default of `--min-change` also shows small differences, which can be noise between two similar tracks. How much
+noise there is depends on the sequencing depth, so compare two replicates with the same settings before you interpret
+small lines.
 
 ## Choosing the grid
 
@@ -139,7 +145,7 @@ be reproduced or a choice pinned.
 -n/--bins N | -s/--bin-size BP
 -l/--layers N
 --max VALUE              signal represented by all layers together
---style arrows|flow      flow: lines instead of arrows; --reach BP  --line-density X
+--style arrows|flow      flow: lines instead of arrows; --reach BP  --min-move FRACTION  --line-density X
                          --line-weight X  --min-change FRACTION  --unchanged grey|hide|colour
 --smooth bin|none|BP     sliding mean before drawing the fused shape and track lines
                          (default 'bin': one bin wide, i.e. what the arrows see)
@@ -213,7 +219,7 @@ height = 5
 label_a = WT
 label_b = KO
 # optional: number_of_bins or bin_size, layers, max_value (defaults as in the table above)
-# style = flow, with reach (bp), line_density, line_weight, min_change
+# style = flow, with reach (bp), min_move, line_density, line_weight, min_change
 # envelope = fill|line|none, smooth = bin|none|<bp>, kernel = corrected|v0.2.0
 # color, negative_color, show_layer_grid, show_legend, show_data_range, orientation = inverted
 ```
@@ -250,14 +256,15 @@ side. That's why the flanks are fetched automatically and never drawn.
 
 ### Flow
 
-Step 1 is the same, with wider hidden flanks (twice the reach). There are no layers. With *D* = B − A per bin, the
+Step 1 is the same, with wider hidden flanks (four times the reach). There are no layers. With *D* = B − A per bin, the
 change is split into a flux *J* along the genome and a gain or loss in place *S*, so that d*J*/d*x* = *S* − *D*. Of all
 solutions the model takes the one that minimises
 
 &nbsp;&nbsp;&nbsp;&nbsp;Σ *J*² / ρ + reach² · Σ *S*² / ρ, with ρ = (A + B) / 2 plus 2% of the maximum,
 
-a linearised form of unbalanced optimal transport. Movement over distances well below the reach is cheap; beyond it,
-loss here and gain there is cheaper. A line at height *y* moves sideways with *J* / ρ and up or down with *y* · *D* / ρ,
+a linearised form of unbalanced optimal transport, with one rule added: *S* lies between 0 and *D*, so signal only leaves
+bins that lose it and only arrives in bins that gain it. Bins that change by less than `--min-move` keep *S* = *D*.
+Movement over distances well below the reach is cheap; beyond it, loss here and gain there is usually cheaper. A line at height *y* moves sideways with *J* / ρ and up or down with *y* · *D* / ρ,
 so it always sinks where signal is lost and rises where it is gained. Width shows the strength of the change.
 
 ## Changes from v0.2.0 and reproducing published figures

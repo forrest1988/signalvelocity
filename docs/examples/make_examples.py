@@ -22,13 +22,13 @@ from signalvelocity.tracks import Region, Track
 from signalvelocity.viewer import viewer_html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOXA = ("mm9", "chr6", 52_090_000, 52_215_000)        # windows read from GEO: assembly, chromosome, start, end
+HOXA = ("mm9", "chr6", 52_055_000, 52_250_000)        # windows read from GEO: assembly, chromosome, start, end
 SUV39H2 = ("hg19", "chr10", 14_919_500, 14_922_600)
 RAB8B = ("hg19", "chr15", 63_480_400, 63_483_500)
 FLCN = ("hg19", "chr17", 17_138_600, 17_141_900)
-YTHDC2 = ("hg38", "chr5", 113_440_000, 113_860_000)
-LHX2 = ("hg19", "chr9", 126_690_000, 126_870_000)
-ZMYND8 = ("hg19", "chr20", 45_960_000, 46_010_000)
+YTHDC2 = ("hg38", "chr5", 113_200_000, 114_100_000)
+LHX2 = ("hg19", "chr9", 126_600_000, 126_960_000)
+ZMYND8 = ("hg19", "chr20", 45_940_000, 46_030_000)
 PRO0, PRO1 = "GSM4296314_PRO-seq-01-NELFC-AID-0h.{}.bw", "GSM4296315_PRO-seq-02-NELFC-AID-1h.{}.bw"
 
 # name: (window, region start, region end, bin size or None, title, (label, local name, GEO file) for A and B)

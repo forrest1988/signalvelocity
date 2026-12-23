@@ -62,7 +62,7 @@ label_b = KO
 |---|---|
 | `number_of_bins` or `bin_size`, `layers`, `max_value` | as in [](settings.md) |
 | `style` | `arrows`, `flow` |
-| `reach`, `line_density`, `line_weight`, `min_change`, `unchanged` | as in [](flow.md) |
+| `reach`, `min_move`, `line_density`, `line_weight`, `min_change`, `unchanged` | as in [](flow.md) |
 | `envelope` | `fill`, `line`, `none` |
 | `smooth` | `bin`, `none` or a number of bp |
 | `kernel` | `corrected`, `v0.2.0` (see [](published.md)) |

@@ -6,7 +6,8 @@
 - **Arrows** (published method): the signal is cut into layers. An arrow points up or down with the change in its cell and
   leans towards the side with the larger change within 5 bins.
 - **Flow** (new in 0.3): the change is split into signal that moves along the genome and signal gained or lost in place.
-  The split is the cheapest one for a given *reach*.
+  The split is the cheapest one for a given *reach*, under the rule that signal only leaves places that lose it and only
+  arrives at places that gain it.
 - Neither is a statistical test, and neither shows that individual molecules moved.
 
 ## Text for a methods section
@@ -20,7 +21,8 @@ Replace the values in brackets with those in `*.params.json`.
 
 > **Flow.** Flow lines were drawn with SignalVelocity ([version], `--style flow`). The difference between [A] and [B] in
 > [n] bins of [size] bp was divided into movement along the genome and gain or loss in place by linearised unbalanced
-> optimal transport with a reach of [reach] bp. Changes below [1]% of the maximum are not shown.
+> optimal transport with a reach of [reach] bp, in which signal can only leave bins with a loss and only arrive in bins with
+> a gain. Changes below [4]% of the maximum were treated as gain or loss in place, and changes below [1]% are not shown.
 
 ## Reading and binning
 
@@ -28,7 +30,7 @@ Replace the values in brackets with those in `*.params.json`.
    3, 4, 5, 6 or 7.5 times a power of ten) closest to a region length / 80, and not finer than the tracks.
 2. The bin value is the mean of the per-base values. Bases without data count as 0, the same rule as
    `bigwigCompare --operation mean` in deepTools.
-3. Hidden bins are added on both sides: 5 for arrows, twice the reach for flow.
+3. Hidden bins are added on both sides: 5 for arrows, four times the reach for flow.
 4. The scale *M* is the highest displayed bin of both tracks, or `--max`.
 
 *Why 80 bins:* with 70 to 100 bins and 5 to 7 layers the arrows stay readable at the width of a journal page. This range
@@ -107,15 +109,28 @@ Many pairs of *J* and *S* fulfil this. The model takes the one with the lowest c
 
 $$ \sum \frac{J^2}{\rho} \;+\; r^2 \sum \frac{S^2}{\rho}, \qquad \rho = \frac{A + B}{2} + 0.02\,M $$
 
-where *r* is the reach. This is a linearised form of unbalanced optimal transport, a framework also used for single-cell
-trajectories. Moving signal over distances well below the reach is cheap; over longer distances, loss here and gain there
-is cheaper.
+where *r* is the reach, under one rule: *S* lies between 0 and *D* in every bin. In a bin that loses signal, movement can
+only take signal away, and in a bin that gains signal, it can only bring signal. Bins with a change below `--min-move` (4%
+of the maximum) do not take part: there, *S* = *D*.
+
+This is a linearised form of unbalanced optimal transport, a framework also used for single-cell trajectories. Moving
+signal over distances well below the reach is cheap; over longer distances, loss here and gain there is usually cheaper.
+
+*Why the rule:* without it, the cheapest solution takes a little signal from places that lose none, because this spreads a
+gain over more bins. In a simulation in which one peak doubled beside a stable one, lines then ran from the stable peak to
+the growing one although nothing had moved. With the rule, a change in one direction contains no movement at all.
+
+*Why small changes do not take part:* noise makes small losses everywhere, and together they could feed a real gain. In
+the same simulation with 1,000 fragments per peak, the false movement was 9 bp without a limit and 3 bp with 4%. A true shift
+of 100 or 300 bp lost no movement through the limit.
 
 - *ρ* makes movement cheap where there is signal and expensive where there is none. The added 2% of the maximum prevents
   division by zero.
-- No signal passes the outer ends of the hidden bins. With hidden bins of twice the reach, *J* differs from the result with
-  very wide margins by less than 0.5% of its full strength (tested on three of the example regions).
-- The solution is exact: the cost is quadratic, so the best *J* follows from one tridiagonal system of equations.
+- No signal passes the outer ends of the hidden bins, so signal further away is not seen. In simulations with random peaks
+  everywhere, this changed *J* near the edges by about 0.3% of its full strength in the median, by up to 2.2% in 95% of the
+  cases and by 7.5% at most. Do not interpret faint lines at the edge of a plot.
+- The solution is unique, because the cost is strictly convex. It is found in a few Newton steps, each of which solves one
+  tridiagonal system of equations.
 - The part explained by movement is *D* - *S*. It adds up to 0 over all bins, because movement neither creates nor
   destroys signal.
 
@@ -135,9 +150,8 @@ Lines are evenly spaced and stay inside the shape of both tracks. With the stren
 
 ### Why there is no "percent moved"
 
-The share explained by movement depends on the reach. For the same simulated shift of 300 bp it is 34%, 65% or 87% with a
-reach of 5, 10 or 20% of the region, and even pure noise gives 54%. A single number would suggest a precision that is not
-there. The two parts per bin are in `*.flow.tsv`, to be used together with the reach.
+The share explained by movement depends on the reach. For the same simulated shift of 300 bp it is 34%, 66% or 88% with a
+reach of 5, 10 or 20% of the region. A single number would suggest a precision that is not there. The two parts per bin are in `*.flow.tsv`, to be used together with the reach.
 
 ## The grey shape and the signal lines
 
@@ -151,5 +165,5 @@ The test suite (`pytest tests`) checks, among others, that
 - `--legacy` gives the same numbers as the v0.2.0 program and the toy example of Extended Data Fig. 2;
 - 5 hidden bins give exactly the same arrows as more;
 - mirrored input gives mirrored arrows;
-- the flow solution is the cheapest one, and simulated shifts, spreads, gains and losses give the expected picture;
+- the flow solution is the cheapest one that obeys the rule, a pure gain or loss contains no movement, and simulated shifts, spreads, gains and losses give the expected picture;
 - the viewer and the pyGenomeTracks track draw the same as the command line.

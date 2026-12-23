@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pygenometracks.tracks.GenomeTrack import GenomeTrack
 
-from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT
+from .flow import DENSITY, MIN_CHANGE, MIN_MOVE, UNCHANGED, WEIGHT
 from .pipeline import Settings, compute, flow_look, region_flow
 from .plotting import STYLE, _step_xy, colour_key, draw_field, draw_flow, make_geometry
 from .tracks import Region, Track
@@ -50,9 +50,11 @@ kernel = corrected
 # arrows, or flow = lines showing signal that moves along the genome and signal gained or lost
 # in place (no layers; not with kernel = v0.2.0)
 style = arrows
-# flow only: how far signal may move, in bp (default: a tenth of the region), number and width
-# of the lines (factors), weakest change drawn (fraction of the maximum)
+# flow only: how far signal may move, in bp (default: a tenth of the region), weakest change that
+# takes part in movement (fraction of the maximum), number and width of the lines (factors),
+# weakest change drawn (fraction of the maximum)
 #reach = 500
+#min_move = {MIN_MOVE:g}
 #line_density = {DENSITY:g}
 #line_weight = {WEIGHT:g}
 #min_change = {MIN_CHANGE:g}
@@ -69,7 +71,7 @@ show_data_range = true
                            "number_of_bins": None, "bin_size": None, "layers": None,
                            "max_value": None, "envelope": "fill", "smooth": "bin",
                            "kernel": "corrected", "style": "arrows", "reach": None,
-                           "line_density": DENSITY, "line_weight": WEIGHT,
+                           "min_move": MIN_MOVE, "line_density": DENSITY, "line_weight": WEIGHT,
                            "min_change": MIN_CHANGE, "unchanged": UNCHANGED[0], "color": STYLE["gain"],
                            "negative_color": STYLE["loss"], "show_layer_grid": True,
                            "show_legend": True, "show_data_range": True,
@@ -88,7 +90,8 @@ show_data_range = true
                          "unchanged",
                          "color", "negative_color"]
     FLOAT_PROPERTIES = {"height": [0, np.inf], "max_value": [1e-12, np.inf],
-                        "line_density": [0.1, 10], "line_weight": [0.01, 100], "min_change": [0, 1]}
+                        "line_density": [0.1, 10], "line_weight": [0.01, 100], "min_change": [0, 1],
+                        "min_move": [0, 1]}
     INTEGER_PROPERTIES = {"number_of_bins": [1, 5000], "bin_size": [1, np.inf],
                           "layers": [1, 100], "reach": [1, np.inf]}
 
@@ -121,7 +124,7 @@ show_data_range = true
         return Settings(bins=p["number_of_bins"], bin_size=p["bin_size"], layers=p["layers"],
                         max_value=p["max_value"], legacy=p["kernel"] == "v0.2.0",
                         envelope=p["envelope"], smooth=p["smooth"], style=p["style"],
-                        reach=p["reach"], line_density=p["line_density"],
+                        reach=p["reach"], min_move=p["min_move"], line_density=p["line_density"],
                         line_weight=p["line_weight"], min_change=p["min_change"],
                         unchanged=p["unchanged"])
 

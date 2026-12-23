@@ -110,15 +110,16 @@ def test_page_matches_the_command_line(tracks, tmp_path):
             pytest.approx([g.velocity_height, g.y_top, g.arrow_width, g.arrow_scale]), where
 
 
-FLOW_VIEWS = VIEWS[:2] + [(38_000, 45_500)]        # wider flanks, so less room to zoom out
+FLOW_VIEWS = VIEWS[:2] + [(38_750, 45_250)]        # wider flanks, so less room to zoom out
 FLOW_CASES = [
     ({}, {}),
     ({"reach": 150, "binMode": "n", "bins": 63}, {"reach": 150, "bins": 63}),
-    ({"reach": 900, "density": 1.6, "minChange": 0.1, "max": 25},
-     {"reach": 900, "line_density": 1.6, "min_change": 0.1, "max_value": 25}),
+    ({"reach": 650, "density": 1.6, "minChange": 0.1, "max": 25},
+     {"reach": 650, "line_density": 1.6, "min_change": 0.1, "max_value": 25}),
     ({"density": 3, "weight": 0.2, "minChange": 0.001},
      {"line_density": 3, "line_weight": 0.2, "min_change": 0.001}),
-    ({"unchanged": "hide"}, {"unchanged": "hide"}),
+    ({"unchanged": "hide", "minMove": 0}, {"unchanged": "hide", "min_move": 0}),
+    ({"minMove": 0.15, "reach": 600}, {"min_move": 0.15, "reach": 600}),
     ({"unchanged": "colour", "max": 12}, {"unchanged": "colour", "max_value": 12}),
     ({"smooth": "none", "density": 0.6, "layers": 12, "legacy": True},    # neither applies
      {"smooth": "none", "line_density": 0.6, "layers": 12}),
@@ -164,11 +165,11 @@ def test_shown_flow_command_draws_the_same_view(tracks, tmp_path):
     import shlex
     data = payload(viewer_html(*tracks, [REGION], Settings(style="flow", line_weight=1.4)))
     assert data["init"]["style"] == "flow"
-    r = in_node(data, [(41_000, 43_500, {"density": 1.25, "minChange": 0.07, "layers": 9, "unchanged": "hide"})],
+    r = in_node(data, [(41_000, 43_500, {"density": 1.25, "minChange": 0.07, "minMove": 0.025, "layers": 9, "unchanged": "hide"})],
                 tmp_path)[0]
     ns = cli.build_parser().parse_args(shlex.split(r["command"])[1:])
-    assert (ns.style, ns.reach, ns.line_density, ns.line_weight, ns.min_change, ns.layers,
-            ns.legacy, ns.unchanged) == ("flow", 250, 1.25, 1.4, 0.07, None, False, "hide")
+    assert (ns.style, ns.reach, ns.line_density, ns.line_weight, ns.min_change, ns.min_move, ns.layers,
+            ns.legacy, ns.unchanged) == ("flow", 250, 1.25, 1.4, 0.07, 0.025, None, False, "hide")
 
 
 @needs_node

@@ -37,8 +37,10 @@
       <div class="row"><label for="reach">Reach</label><output id="reachOut"></output><button type="button" class="auto" id="reachAuto">Auto</button>
         <input type="range" id="reach" min="0" max="100" step="1" aria-describedby="reachHint"></div>
       <p class="hint" id="reachHint">How far signal may move. Lower: more gain and loss in place. Higher: more sideways flow.</p>
+      <div class="row"><label for="minMove">Keep small changes in place</label><output id="minMoveOut"></output><input type="range" id="minMove" min="0" max="0.2" step="0.005" aria-describedby="minMoveHint"></div>
+      <p class="hint" id="minMoveHint">Weaker changes give and receive no signal, so noise looks less like movement.</p>
       <div class="row"><label for="density">Line density</label><output id="densityOut"></output><input type="range" id="density" min="0.5" max="3" step="0.05"></div>
-      <div class="row"><label for="weight">Line weight</label><output id="weightOut"></output><input type="range" id="weight" min="0.2" max="2.5" step="0.05"></div>
+      <div class="row"><label for="weight">Line weight</label><output id="weightOut"></output><input type="range" id="weight" min="0.05" max="2.5" step="0.05"></div>
       <div class="row"><label for="minChange">Hide weak changes</label><output id="minChangeOut"></output><input type="range" id="minChange" min="0" max="100" step="1"></div>
       <div class="row inline"><label for="minChangeNum">Exact value (%)</label><input type="number" id="minChangeNum" min="0.1" max="100" step="any"></div>
       <div class="row inline"><label for="unchanged">Shared signal</label><select id="unchanged" aria-describedby="unchangedHint"><option value="grey">Grey lines</option><option value="hide">No lines</option><option value="colour">Coloured lines</option></select></div>

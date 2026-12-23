@@ -9,9 +9,13 @@ Many pairs (J, S) explain the same change. The model takes the cheapest one,
 
     minimise  sum(J^2 / rho) + reach^2 * sum(S^2 / rho),      rho = (A + B) / 2,
 
-a linearised form of unbalanced optimal transport. ``reach`` (bp) sets the distance over which
-movement is cheaper than separate loss and gain. It is a description of the change, not proof
-that the same molecules moved.
+a linearised form of unbalanced optimal transport, under one rule: signal can only leave a bin
+that loses signal and only arrive in a bin that gains it. S therefore lies between 0 and D, and
+a change in one direction only (a pure gain or a pure loss) contains no movement. Changes below
+``min_move`` (fraction of the maximum) neither give nor receive signal, so that noise does not
+feed a real gain. ``reach`` (bp) sets the distance over which movement is cheaper than separate
+loss and gain. It is a description of the change, not proof that the same molecules moved: a
+loss beside an unrelated gain looks like a shift.
 
 For drawing, a point at height y inside the shape moves sideways with ``J / rho`` and up or down
 with ``y * D / rho``. The vertical direction therefore always has the sign of the local change:
@@ -30,9 +34,11 @@ from dataclasses import dataclass
 import numpy as np
 
 FLOOR = 0.02            # added to rho, as a fraction of the maximum
-FLANK_REACH = 2         # hidden flanks: this many times the reach on each side
+FLANK_REACH = 4         # hidden flanks: this many times the reach on each side (docs: methods)
 SPACING = 0.115         # inches between lines at density 1
-DENSITY, WEIGHT, MIN_CHANGE = 2.0, 0.5, 0.01        # defaults of the user settings
+DENSITY, WEIGHT, MIN_CHANGE = 2.5, 0.15, 0.01       # defaults of the user settings
+MIN_MOVE = 0.04         # weakest change that takes part in movement, fraction of the maximum
+TOLERANCE, MAX_STEPS = 1e-9, 200                    # solver: largest error relative to max |D|
 UNCHANGED = ("grey", "hide", "colour")               # lines below both tracks; first = default
 STEP, MIN_LENGTH, BASE = 0.015, 0.12, 0.01          # inches
 MIN_LENGTH_HIDE = 0.06  # shortest line when lines are kept inside the changed part
@@ -73,17 +79,8 @@ class Flow:
         return self.D - self.S
 
 
-def solve_flow(a, b, dx: float, reach: float, scale: float):
-    """(J, S, D, rho) with the cheapest J and S for binned signals; no flux at the ends."""
-    a, b = np.maximum(a, 0), np.maximum(b, 0)
-    d = b - a
-    rho = (a + b) / 2 + FLOOR * scale
-    k = reach * reach
-    # unknowns: flux through the n - 1 faces between bins; symmetric tridiagonal system
-    diag = 2 / (rho[:-1] + rho[1:]) + k * (1 / rho[:-1] + 1 / rho[1:]) / dx ** 2
-    off = -k / rho[1:-1] / dx ** 2
-    v = d / rho
-    rhs = -k * (v[:-1] - v[1:]) / dx
+def _tridiagonal(diag, off, rhs):
+    """Solution of a symmetric tridiagonal system."""
     n = diag.size
     c, f = np.zeros(n), np.zeros(n)
     c[0] = off[0] / diag[0] if n > 1 else 0.0
@@ -94,13 +91,63 @@ def solve_flow(a, b, dx: float, reach: float, scale: float):
         f[i] = (rhs[i] - off[i - 1] * f[i - 1]) / m
     for i in range(n - 2, -1, -1):
         f[i] -= c[i] * f[i + 1]
-    left, right = np.concatenate([[0.0], f]), np.concatenate([f, [0.0]])
-    return (left + right) / 2, (right - left) / dx + d, d, rho
+    return f
 
 
-def compute_flow(binned_a, binned_b, start: float, bin_size: int, reach: float, scale: float) -> Flow:
+def solve_flow(a, b, dx: float, reach: float, scale: float, min_move: float = MIN_MOVE):
+    """(J, S, D, rho): the cheapest J and S that obey the rules above; no flux at the ends.
+
+    With a potential p per bin, the optimum is J = rho * dp/dx between bins and
+    S = rho * p / reach^2, cut off at 0 and at D. dJ/dx = S - D is then a piecewise linear
+    system in p, solved by Newton steps with a line search (the problem is convex).
+    """
+    a, b = np.maximum(a, 0), np.maximum(b, 0)
+    d = b - a
+    rho = (a + b) / 2 + FLOOR * scale
+    free = np.abs(d) >= min_move * scale
+    if not ((free & (d < 0)).any() and (free & (d > 0)).any()):
+        return np.zeros(d.size), d.copy(), d, rho       # nothing to give, or nowhere to go
+    lo, hi = np.where(free, np.minimum(d, 0), d), np.where(free, np.maximum(d, 0), d)
+    face = (rho[:-1] + rho[1:]) / 2
+    w, k = face / dx ** 2, rho / reach ** 2
+
+    def residual(p):
+        f = w * np.diff(p)
+        return np.clip(k * p, lo, hi) - d - (np.append(f, 0) - np.append(0, f))
+
+    def objective(p):
+        t = k * p
+        q = np.where(t < lo, lo * p - lo ** 2 / 2 / k,
+                     np.where(t > hi, hi * p - hi ** 2 / 2 / k, t * p / 2))
+        return (q - d * p).sum() + (w * np.diff(p) ** 2).sum() / 2
+
+    p = np.zeros(d.size)
+    r, o, tol = residual(p), 0.0, TOLERANCE * np.abs(d).max()
+    for _ in range(MAX_STEPS):
+        if np.abs(r).max() <= tol:
+            break
+        t = k * p
+        slope = np.where((t >= lo) & (t <= hi) & (hi > lo), k, k * 1e-7)
+        step = _tridiagonal(slope + np.append(w, 0) + np.append(0, w), -w, -r)
+        g, size = (r * step).sum(), 1.0
+        while size > 1e-10 and objective(p + size * step) > o + 1e-4 * size * g + 1e-13 * abs(o):
+            size /= 2
+        if size <= 1e-10:
+            break                                       # rounding errors: no further progress
+        p = p + size * step
+        r, o = residual(p), objective(p)
+    if np.abs(r).max() > 1e3 * tol:
+        raise ValueError(f"the flow cannot be calculated for a reach of {reach:g} bp with bins of "
+                         f"{dx:g} bp; use a shorter reach")
+    f = face * np.diff(p) / dx
+    return (np.append(0, f) + np.append(f, 0)) / 2, np.clip(k * p, lo, hi), d, rho
+
+
+def compute_flow(binned_a, binned_b, start: float, bin_size: int, reach: float, scale: float,
+                 min_move: float = MIN_MOVE) -> Flow:
     """Flow for binned signals (flanks included) that begin at ``start``."""
-    return Flow(start, bin_size, *solve_flow(binned_a, binned_b, bin_size, reach, scale), reach)
+    return Flow(start, bin_size, *solve_flow(binned_a, binned_b, bin_size, reach, scale, min_move),
+                reach)
 
 
 class Tracer:

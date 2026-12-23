@@ -59,6 +59,13 @@ def _positive(kind):
     return parse
 
 
+def _fraction(text):
+    v = float(text)
+    if not 0 <= v <= 1:
+        raise argparse.ArgumentTypeError("must be between 0 and 1")
+    return v
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="signalvelocity",
@@ -99,7 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
                       help="reproduce v0.2.0 numerics (published figures): 1/8 kernel typo, "
                            "integer-rounded maximum including flanks")
 
-    from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT
+    from .flow import DENSITY, MIN_CHANGE, MIN_MOVE, UNCHANGED, WEIGHT
     fl = p.add_argument_group("flow style (lines that follow the signal instead of arrows)")
     fl.add_argument("--style", choices=["arrows", "flow"], default="arrows",
                     help="'flow' draws the cheapest mix of signal moving along the genome and "
@@ -107,6 +114,10 @@ def build_parser() -> argparse.ArgumentParser:
     fl.add_argument("--reach", type=_positive(int), default=None, metavar="BP",
                     help="how far signal may move before separate loss and gain become the simpler "
                          "explanation [default: a tenth of the region]")
+    fl.add_argument("--min-move", type=_fraction, default=MIN_MOVE, metavar="FRACTION",
+                    help="weakest change that takes part in movement, as a fraction of the highest "
+                         "bin; weaker ones count as gain or loss in place, so noise does not "
+                         "look like movement (0 = use all)")
     fl.add_argument("--line-density", type=_positive(float), default=DENSITY,
                     help="how close the lines are; 1 = about 0.115 inches apart, 2 = half of that")
     fl.add_argument("--line-weight", type=_positive(float), default=WEIGHT,
@@ -183,7 +194,7 @@ def main(argv=None):
     regions = parse_regions(ns.region)
     formats = tuple(f.strip().lower() for f in ns.formats.split(",") if f.strip())
     s = Settings(bins=ns.bins, bin_size=ns.bin_size, layers=ns.layers, max_value=ns.max_value,
-                 legacy=ns.legacy, style=ns.style, reach=ns.reach,
+                 legacy=ns.legacy, style=ns.style, reach=ns.reach, min_move=ns.min_move,
                  line_density=ns.line_density, line_weight=ns.line_weight,
                  min_change=ns.min_change, unchanged=ns.unchanged, show_tracks=not ns.no_tracks, envelope=ns.envelope,
                  smooth=ns.smooth, fig_width=ns.fig_width, arrow_width=ns.arrow_width,

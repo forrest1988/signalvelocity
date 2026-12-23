@@ -35,8 +35,8 @@ A sideways arrow does not say that signal moves that way. It compares the *size*
 |---|---|---|
 | Shift | a blue group next to a red group | lines sink in the old peak, cross over and rise in the new one |
 | Spread | blue at the summit, red on both flanks | lines run from the centre outwards |
-| Gain in place | red, pointing up and towards the summit | nearly vertical red lines |
-| Loss in place | blue, pointing down | nearly vertical blue lines |
+| Gain in place | red, pointing up and towards the summit | vertical red lines |
+| Loss in place | blue, pointing down | vertical blue lines |
 
 ## Before you draw conclusions
 

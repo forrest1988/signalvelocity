@@ -169,23 +169,57 @@
   }
 
   // ------------------------------------------------------------------ flow (see flow.py)
-  var FLOW = {floor: .02, flankReach: 2, spacing: .115, step: .015, minLength: .12, minLengthHide: .06, headChanged: .09, headShared: .5, base: .01, fullColour: .15,
-              seeds: [.5, .2, .8, .35, .65, .08, .93], density: 2, weight: .5, minChange: .01, unchanged: "grey"};      // last four: defaults
+  var FLOW = {floor: .02, flankReach: 4, spacing: .115, step: .015, minLength: .12, minLengthHide: .06, headChanged: .09, headShared: .5, base: .01, fullColour: .15,
+              seeds: [.5, .2, .8, .35, .65, .08, .93], density: 2.5, weight: .15, minChange: .01, minMove: .04, unchanged: "grey"};      // last five: defaults
 
-  /* Cheapest flux J and in-place change S per bin; D = S + what movement brings in or takes away. */
-  function solveFlow(a, b, dx, reach, scale) {
-    var n = a.length, D = new Float64Array(n), rho = new Float64Array(n), J = new Float64Array(n), S = new Float64Array(n), i;
-    for (i = 0; i < n; i++) { var p = Math.max(a[i], 0), q = Math.max(b[i], 0); D[i] = q - p; rho[i] = (p + q) / 2 + FLOW.floor * scale; }
-    var m = n - 1, k = reach * reach, c = new Float64Array(m), f = new Float64Array(m);
-    for (i = 0; i < m; i++) {
-      var diag = 2 / (rho[i] + rho[i + 1]) + k * (1 / rho[i] + 1 / rho[i + 1]) / (dx * dx);
-      var rhs = -k * (D[i] / rho[i] - D[i + 1] / rho[i + 1]) / dx, prev = i ? -k / rho[i] / (dx * dx) : 0, next = -k / rho[i + 1] / (dx * dx);
-      var w = diag - (i ? prev * c[i - 1] : 0);
-      c[i] = i < m - 1 ? next / w : 0;
-      f[i] = (rhs - (i ? prev * f[i - 1] : 0)) / w;
+  /* Cheapest flux J and in-place change S per bin; D = S + what movement brings in or takes away.
+     Signal only leaves bins that lose it and only arrives in bins that gain it (0 <= S/D <= 1). */
+  function solveFlow(a, b, dx, reach, scale, minMove) {
+    var n = a.length, m = n - 1, A = function () { return new Float64Array(n); }, D = A(), rho = A(), J = A(), S = A(), lo = A(), hi = A(), k = A(), w = A(), face = A();
+    var i, big = 0, give = false, take = false;
+    for (i = 0; i < n; i++) {
+      var u = Math.max(a[i], 0), v = Math.max(b[i], 0), d = D[i] = v - u, free = Math.abs(d) >= minMove * scale;
+      rho[i] = (u + v) / 2 + FLOW.floor * scale; k[i] = rho[i] / (reach * reach); big = Math.max(big, Math.abs(d));
+      lo[i] = free ? Math.min(d, 0) : d; hi[i] = free ? Math.max(d, 0) : d;
+      if (free && d < 0) give = true;
+      if (free && d > 0) take = true;
     }
-    for (i = m - 2; i >= 0; i--) f[i] -= c[i] * f[i + 1];
-    for (i = 0; i < n; i++) { var l = i ? f[i - 1] : 0, r = i < m ? f[i] : 0; J[i] = (l + r) / 2; S[i] = (r - l) / dx + D[i]; }
+    if (!give || !take) { S.set(D); return {J: J, S: S, D: D, rho: rho}; }          // nothing to give, or nowhere to go
+    for (i = 0; i < m; i++) { face[i] = (rho[i] + rho[i + 1]) / 2; w[i] = face[i] / (dx * dx); }
+    function clip(p, i) { return Math.min(Math.max(k[i] * p[i], lo[i]), hi[i]); }
+    function residual(p) {
+      var r = A(), left = 0;
+      for (var i = 0; i < n; i++) { var right = i < m ? w[i] * (p[i + 1] - p[i]) : 0; r[i] = clip(p, i) - D[i] - (right - left); left = right; }
+      return r;
+    }
+    function objective(p) {
+      var o = 0;
+      for (var i = 0; i < n; i++) {
+        var t = k[i] * p[i], q = t < lo[i] ? lo[i] * p[i] - lo[i] * lo[i] / 2 / k[i] : t > hi[i] ? hi[i] * p[i] - hi[i] * hi[i] / 2 / k[i] : t * p[i] / 2;
+        o += q - D[i] * p[i];
+        if (i < m) { var e = p[i + 1] - p[i]; o += w[i] * e * e / 2; }
+      }
+      return o;
+    }
+    function moved(p, step, size) { var x = A(); for (var i = 0; i < n; i++) x[i] = p[i] + size * step[i]; return x; }
+    var p = A(), r = residual(p), o = 0, c = A(), f = A();
+    for (var round = 0; round < 200 && maxOf(r.map(Math.abs)) > 1e-9 * big; round++) {
+      var g = 0, size = 1, x, ox;
+      for (i = 0; i < n; i++) {
+        var t = k[i] * p[i], off = i ? -w[i - 1] : 0, z = (t >= lo[i] && t <= hi[i] && hi[i] > lo[i] ? k[i] : k[i] * 1e-7) + (i < m ? w[i] : 0) + (i ? w[i - 1] : 0) - (i ? off * c[i - 1] : 0);
+        c[i] = i < m ? -w[i] / z : 0;
+        f[i] = (-r[i] - (i ? off * f[i - 1] : 0)) / z;
+      }
+      for (i = m - 1; i >= 0; i--) f[i] -= c[i] * f[i + 1];
+      for (i = 0; i < n; i++) g += r[i] * f[i];
+      while ((ox = objective(x = moved(p, f, size))) > o + 1e-4 * size * g + 1e-13 * Math.abs(o) && size > 1e-10) size /= 2;
+      if (size <= 1e-10) break;                 // rounding errors: no further progress
+      p = x; o = ox; r = residual(p);
+    }
+    for (i = 0; i < n; i++) {
+      var l = i ? face[i - 1] * (p[i] - p[i - 1]) / dx : 0, h = i < m ? face[i] * (p[i + 1] - p[i]) / dx : 0;
+      J[i] = (l + h) / 2; S[i] = clip(p, i);
+    }
     return {J: J, S: S, D: D, rho: rho};
   }
 
@@ -295,7 +329,7 @@
     var pa = profile(reg.tracks[0], p, win), pb = profile(reg.tracks[1], p, win), env = new Float64Array(pa.y.length);
     for (var i = 0; i < env.length; i++) env[i] = Math.max(pa.y[i], pb.y[i]);
     var f = max > 0 ? field(a, b, layers, max, p.flank, s.legacy) : {H: new Float64Array(layers * p.bins), V: new Float64Array(layers * p.bins)};
-    return {plan: p, layers: layers, flow: flow && auto > 0 ? solveFlow(a, b, p.binSize, p.reach, auto) : null, max: max, autoMax: auto, step: max / layers, H: f.H, V: f.V,
+    return {plan: p, layers: layers, flow: flow && auto > 0 ? solveFlow(a, b, p.binSize, p.reach, auto, s.minMove) : null, max: max, autoMax: auto, step: max / layers, H: f.H, V: f.V,
             a: a.subarray(p.flank, p.flank + p.bins), b: b.subarray(p.flank, p.flank + p.bins),
             res: pa.res, pa: pa.y, pb: pb.y, env: env, envMax: maxOf(env), empty: !(max > 0) || !(auto > 0),
             outside: p.fetchStart < reg.tracks[0].start || p.fetchEnd > reg.tracks[0].end};
@@ -332,6 +366,7 @@
     if (s.binMode === "n") c.push("-n", p.bins); else c.push("-s", p.binSize);
     if (s.style === "flow") {
       c.push("--style", "flow", "--reach", p.reach);
+      if (s.minMove !== FLOW.minMove) c.push("--min-move", s.minMove);
       if (s.density !== FLOW.density) c.push("--line-density", s.density);
       if (s.weight !== FLOW.weight) c.push("--line-weight", s.weight);
       if (s.minChange !== FLOW.minChange) c.push("--min-change", s.minChange);

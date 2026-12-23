@@ -32,6 +32,9 @@ CASES = {
     "spread": (peak(6_000, 220), peak(6_000, 440, 20)),
     "gain": (peak(6_000, 300, 20), peak(6_000, 300, 40)),
     "loss": (peak(6_000, 300, 40), peak(6_000, 300, 20)),
+    # nothing moved: a peak grows, or appears, beside one that stays the same
+    "uneven": (peak(5_500, 200) + peak(6_300, 200, 10), peak(5_500, 200) + peak(6_300, 200, 30)),
+    "new": (peak(5_500, 200), peak(5_500, 200) + peak(6_300, 200)),
     "noise": (noise(peak(6_000, 300), 1), noise(peak(6_000, 300), 2)),
 }
 
@@ -81,7 +84,7 @@ def test_parts_add_up_and_movement_conserves_signal(tracks):
 def test_solution_is_the_cheapest():
     rng = np.random.default_rng(5)
     a, b, dx, reach = rng.gamma(2, 5, 40), rng.gamma(2, 5, 40), 10, 60
-    J, S, D, rho = solve_flow(a, b, dx, reach, max(a.max(), b.max()))
+    J, S, D, rho = solve_flow(a, b, dx, reach, max(a.max(), b.max()), 0)
 
     def cost(face):
         s = np.diff(np.concatenate([[0], face, [0]])) / dx + D
@@ -90,8 +93,53 @@ def test_solution_is_the_cheapest():
 
     face = np.cumsum((S - D) * dx)[:-1]
     np.testing.assert_allclose((np.append(0, face) + np.append(face, 0)) / 2, J, atol=1e-8)
-    for _ in range(50):
-        assert cost(face + rng.normal(0, 1, face.size)) > cost(face)
+    # the problem is convex: no step towards another allowed solution may lower the cost
+    lower = 0
+    for _ in range(200):
+        other = D * rng.uniform(0, 1, D.size)                # 0 <= S / D <= 1 ...
+        give, take = -(D - other)[D < 0].sum(), (D - other)[D > 0].sum()
+        side = (D < 0) if give > take else (D > 0)           # ... and what leaves also arrives
+        other[side] = D[side] - (D - other)[side] * min(give, take) / max(give, take)
+        step = np.cumsum((other - D) * dx)[:-1] - face
+        for size in (1, 0.1, 0.001):
+            assert cost(face + size * step) >= cost(face) * (1 - 1e-12)
+        lower += 1
+    assert lower == 200
+
+
+def test_signal_only_leaves_losses_and_only_arrives_at_gains():
+    rng = np.random.default_rng(8)
+    for i in range(40):
+        a, b = rng.gamma(1, 5, 90) * (rng.random(90) > 0.2), rng.gamma(1, 5, 90)
+        top, cut = max(a.max(), b.max()), (0, 0.04, 0.3)[i % 3]
+        J, S, D, rho = solve_flow(a, b, 25, (30, 200, 3000)[i % 3], top, cut)
+        moved = D - S
+        assert (moved * D >= -1e-6).all() and (np.abs(moved) <= np.abs(D) + 1e-6).all()
+        assert np.abs(moved[np.abs(D) < cut * top]).max(initial=0) < 1e-6
+        assert abs(moved.sum()) < 1e-5 and np.abs(moved).sum() > 1
+        back = solve_flow(b, a, 25, (30, 200, 3000)[i % 3], top, cut)
+        np.testing.assert_allclose(back[0], -J, atol=1e-4)       # B to A is the reverse
+
+
+def test_one_sided_changes_contain_no_movement(tracks):
+    for name in ("gain", "loss", "uneven", "new"):
+        for reach in (50, 400, 4_000):
+            f = flow_of(tracks[name], reach=reach, min_move=0)[2]
+            assert np.abs(f.J).max() == 0 and np.abs(f.moved).max() == 0, name
+    # scaling one track by a factor is not movement either
+    a = np.random.default_rng(1).gamma(1, 5, 60)
+    assert not solve_flow(a, 1.7 * a, 10, 100, 1.7 * a.max())[0].any()
+
+
+def test_changes_below_the_limit_do_not_feed_a_gain(tracks, tmp_path):
+    a, b = np.full(60, 20.0), np.full(60, 20.0)
+    b[::2] -= 0.5                                      # small losses everywhere, one real gain
+    b[25:32] = 40
+    assert np.abs(solve_flow(a, b, 50, 400, 40, 0)[0]).max() > 1
+    assert not solve_flow(a, b, 50, 400, 40, 0.04)[0].any()
+    # a real shift keeps nearly all of its movement
+    all_, some = (np.abs(flow_of(tracks["shift"], min_move=m)[2].J).sum() for m in (0, 0.04))
+    assert some > 0.95 * all_
 
 
 def test_known_changes(tracks):
@@ -104,8 +152,10 @@ def test_known_changes(tracks):
         f = flow_of(tracks[name])[2]
         return np.abs(f.moved).sum() / (np.abs(f.moved).sum() + np.abs(f.S).sum())
     assert share("shift") > 0.6 and share("spread") > 0.6
-    assert share("gain") < 0.2 and share("loss") < 0.2   # stays in place
-    assert flow_of(tracks["noise"], cut=0.04)[3].lines() == []     # hidden above the noise level
+    assert share("gain") == share("loss") == share("uneven") == 0     # stays in place
+    plan, sig, f, tr = flow_of(tracks["noise"], cut=0.08)
+    assert tr.lines() == []                              # hidden above the noise level
+    assert np.abs(f.moved).sum() < 0.1 * np.abs(f.D).sum()          # and hardly any movement
 
 
 def test_lines_rise_only_where_signal_is_gained(tracks):
@@ -162,14 +212,14 @@ def test_command_line(tracks, tmp_path):
     a, b = tracks["shift"]
     args = ["-a", a.path, "-b", b.path, "-r", "chr1:4000-8000", "-o", str(tmp_path / "x"),
             "--formats", "png", "--dpi", "50"]
-    assert cli.main(args + ["--style", "flow", "--reach", "300", "--line-density", "1.5",
+    assert cli.main(args + ["--style", "flow", "--reach", "300", "--min-move", "0.02", "--line-density", "1.5",
                             "--unchanged", "hide"]) == 0
     assert sorted(os.listdir(tmp_path)) == ["x.bins.bed", "x.flow.tsv", "x.params.json",
                                             "x.velocity.png"]
     p = json.load(open(tmp_path / "x.params.json"))
-    assert (p["style"], p["reach_bp"], p["line_density"], p["unchanged"]) == ("flow", 300, 1.5, "hide") and "layers" not in p
+    assert (p["style"], p["reach_bp"], p["min_move"], p["line_density"], p["unchanged"]) == ("flow", 300, 0.02, 1.5, "hide") and "layers" not in p
     t = np.genfromtxt(tmp_path / "x.flow.tsv", names=True, dtype=None, encoding=None)
     np.testing.assert_allclose(t["moved"] + t["in_place"], t["signal_b"] - t["signal_a"], atol=1e-3)
-    for bad in (["--legacy"], ["--sweep-layers", "4,5"], ["--reach", "0"]):
+    for bad in (["--legacy"], ["--sweep-layers", "4,5"], ["--reach", "0"], ["--min-move", "2"]):
         with pytest.raises(SystemExit):
             cli.main(args + ["--style", "flow"] + bad)

@@ -9,6 +9,7 @@ Everything has an automatic value, and every value can be set by hand. The comma
 | Layers (arrows) | about one per 14 bins, between 3 and 10 | `-l 6` |
 | Signal at the top layer | the highest bin of both tracks in the region | `--max 40` |
 | Reach (flow) | a tenth of the region | `--reach 500` |
+| Weakest change that takes part in movement (flow) | 4% of the maximum | `--min-move 0.1` |
 | Arrow size | from the column spacing | `--arrow-width`, `--arrow-scale` |
 | Smoothing of the drawn shape and lines | one bin wide | `--smooth none` or `--smooth 100` |
 

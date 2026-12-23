@@ -34,11 +34,11 @@ Mouse motor neurons without the CTCF site between Hoxa5 and Hoxa6: H3K4me3 exten
 
 ![HOXA, H3K4me3: flow](HOXA_H3K4me3.flow.png)
 
-*Note:* No spike-in. H3K4me3 is also about 1.2 times higher away from the boundary, so part of the gain may be scaling.
+*Note:* No spike-in. H3K4me3 is also about 1.2 times higher away from the boundary, so part of the gain may be scaling. The few flow lines that run from Hoxa5 to Hoxa7 rest on one small loss; most of the change is gain in place.
 
 ## HOXA, H3K27me3
 
-The same cells and region: H3K27me3 retreats where H3K4me3 extends.
+The same cells and region: H3K27me3 retreats where H3K4me3 extends. The flow lines that leave the plot on the right lead to a small gain outside the region.
 
 `chr6:52,120,000-52,185,000` (mm9) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/HOXA_H3K27me3.viewer.html)** · [arrows PNG](HOXA_H3K27me3.arrows.png) · [flow PNG](HOXA_H3K27me3.flow.png)
 

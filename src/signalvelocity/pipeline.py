@@ -10,7 +10,8 @@ import numpy as np
 
 from . import __version__
 from .engine import KERNEL_REACH, LEGACY_TRIM, VelocityField, compute_field
-from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT, Flow, auto_reach, compute_flow, flow_flank_bins
+from .flow import (DENSITY, MIN_CHANGE, MIN_MOVE, UNCHANGED, WEIGHT, Flow, auto_reach,
+                   compute_flow, flow_flank_bins)
 from .plotting import auto_layers, make_geometry, sweep_figure, velocity_figure
 from .tracks import BinPlan, Region, RegionSignal, Track, load_signal, log, make_plan
 
@@ -25,6 +26,7 @@ class Settings:
     legacy: bool = False
     style: str = "arrows"             # arrows | flow (see flow.py)
     reach: int | None = None          # flow: bp; None = a tenth of the region
+    min_move: float = MIN_MOVE        # flow: weakest change that takes part in movement (fraction)
     line_density: float = DENSITY     # flow: 1 = lines about 0.115 in apart
     line_weight: float = WEIGHT       # flow: factor on the line widths
     min_change: float = MIN_CHANGE    # flow: weakest change drawn, fraction of the maximum
@@ -127,7 +129,7 @@ def region_flow(plan: BinPlan, sig: RegionSignal, s: Settings) -> Flow | None:
     if scale <= 0:
         raise ValueError(f"{plan.region}: both tracks are empty (no positive signal) in this region")
     return compute_flow(sig.binned_a, sig.binned_b, plan.fetch_start, plan.bin_size,
-                        s.reach or auto_reach(plan.region.length), scale)
+                        s.reach or auto_reach(plan.region.length), scale, s.min_move)
 
 
 def flow_look(s: Settings) -> dict:
@@ -150,7 +152,7 @@ def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Sett
         params.update({"arrow_width_in": round(geom.arrow_width, 5),
                        "arrow_scale": round(geom.arrow_scale, 4)})
     else:
-        params.update({"line_density": s.line_density, "line_weight": s.line_weight,
+        params.update({"min_move": s.min_move, "line_density": s.line_density, "line_weight": s.line_weight,
                        "min_change": s.min_change, "unchanged": s.unchanged})
     subtitle = (f"{region}  ·  {plan.bin_size:,} bp bins × {plan.n_bins}  ·  "
                 + (f"flow, reach {flow.reach:,} bp" if flow else

@@ -5,6 +5,14 @@ Newest first.
 ## 0.3.0.dev0 (unreleased, development branch `dev/v0.3-easy-cli`)
 
 ### Added
+- Flow: signal can now only leave places that lose signal and only arrive at places that gain it. Before, an uneven gain
+  was partly drawn as movement from a place that had lost nothing. A pure gain or a pure loss now has only vertical lines.
+  Flow figures drawn with earlier development versions change; arrows do not.
+- `--min-move` (viewer: *Keep small changes in place*, pyGenomeTracks: `min_move`): changes below this fraction of the
+  maximum (default 4%) do not take part in movement, so noise does not feed a real gain.
+- Flow lines are finer and closer by default: `--line-weight` 0.15 (was 0.5) and `--line-density` 2.5 (was 2). The viewer
+  slider for the line weight starts at 5%.
+- Flow uses hidden bins of four times the reach (was two), because signal further away has more influence with the new rule.
 - Documentation pages for Read the Docs: `docs/source/` (Sphinx, Markdown), `.readthedocs.yaml`, `docs/requirements.txt`.
   Build locally with `pip install -r docs/requirements.txt . && sphinx-build -W docs/source docs/build/html`.
 - `--unchanged grey|hide|colour` for the flow style (also in the viewer and as `unchanged` in the pyGenomeTracks track).

@@ -65,7 +65,7 @@ def _initial(s: Settings) -> dict:
             "max": s.max_value or 0, "legacy": s.legacy, "envelope": s.envelope,
             "smooth": str(s.smooth), "tracks": s.show_tracks, "title": s.title or "",
             "genes": True, "arrow": 1, "height": 1,
-            "style": s.style, "reach": s.reach or 0, "density": s.line_density,
+            "style": s.style, "reach": s.reach or 0, "minMove": s.min_move, "density": s.line_density,
             "weight": s.line_weight, "minChange": s.min_change,
             "unchanged": s.unchanged}
 

@@ -17,10 +17,11 @@
 : The tracks are probably scaled differently. Check the normalisation, and look at a region that should not change.
 
 **There are lines or small arrows where nothing should change**
-: That is usually noise. Compare two replicates of one condition. For the flow style, raise `--min-change` to 0.04.
+: That is usually noise. Compare two replicates of one condition. For the flow style, raise
+  `--min-change` until the lines between replicates are gone.
 
 **The tool says that a bedGraph covers only part of the region**
-: Arrows need 5 bins beside the region, and flow needs twice the reach. A bedGraph cut to the region does not contain them, and
+: Arrows need 5 bins beside the region, and flow needs four times the reach. A bedGraph cut to the region does not contain them, and
   missing values count as 0. Use the bigWig.
 
 **The region is too large**
