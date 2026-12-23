@@ -1,0 +1,131 @@
+# Examples from public data
+
+Eight regions from five public studies, each as an interactive page and as figures with arrows and with
+[flow lines](flow.md). Red = more signal in condition B, blue = less, grey flow lines = signal present in both.
+
+## Try it here
+
+Switch between arrows and flow, move the sliders, drag the plot. Every example below has such a page.
+
+```{raw} html
+<iframe class="live" src="examples/HOXA_H3K4me3.viewer.html" title="Interactive viewer: H3K4me3 at HOXA" loading="lazy"></iframe>
+<p><a href="examples/HOXA_H3K4me3.viewer.html" target="_blank">Open it in its own tab</a> for more space.</p>
+```
+
+## Datasets
+
+| Example | GEO series | Condition A | Condition B | Genome | Paper |
+|---|---|---|---|---|---|
+| [HOXA, H3K4me3](#hoxa-h3k4me3) | [GSE60240](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60240) | [GSM1468401](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468401), WT | [GSM1468402](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468402), CTCF site deleted | mm9 | [Narendra 2015, Science](https://doi.org/10.1126/science.1262088) |
+| [HOXA, H3K27me3](#hoxa-h3k27me3) | [GSE60240](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60240) | [GSM1468398](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468398), WT | [GSM1468399](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1468399), CTCF site deleted | mm9 | [Narendra 2015, Science](https://doi.org/10.1126/science.1262088) |
+| [SUV39H2, PRO-seq](#suv39h2-pro-seq) | [GSE144786](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144786) | [GSM4296314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296314), 0 h | [GSM4296315](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296315), 1 h auxin (NELF-C degraded) | hg19 | [Aoi 2020, Mol Cell](https://doi.org/10.1016/j.molcel.2020.02.014) |
+| [RAB8B, PRO-seq](#rab8b-pro-seq) | [GSE144786](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144786) | [GSM4296314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296314), 0 h | [GSM4296315](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296315), 1 h auxin (NELF-C degraded) | hg19 | [Aoi 2020, Mol Cell](https://doi.org/10.1016/j.molcel.2020.02.014) |
+| [FLCN, PRO-seq](#flcn-pro-seq) | [GSE144786](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144786) | [GSM4296314](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296314), 0 h | [GSM4296315](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4296315), 1 h auxin (NELF-C degraded) | hg19 | [Aoi 2020, Mol Cell](https://doi.org/10.1016/j.molcel.2020.02.014) |
+| [YTHDC2, nuclear RNA](#ythdc2-nuclear-rna) | [GSE137727](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE137727) | [GSM4086000](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4086000), control | [GSM4086001](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4086001), auxin (CPSF73 degraded) | hg38 | [Eaton 2020, Genes Dev](https://doi.org/10.1101/gad.332833.119) |
+| [LHX2, H3K27me3](#lhx2-h3k27me3) | [GSE147780](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE147780) | [GSM4445812](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4445812), K27M removed | [GSM4445791](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4445791), H3K27M | hg19 | [Harutyunyan 2020, Cell Rep](https://doi.org/10.1016/j.celrep.2020.108390) |
+| [ZMYND8, H3K4me3](#zmynd8-h3k4me3) | [GSE104983](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE104983) | [GSM2813028](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2813028), untreated | [GSM2813034](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2813034), KDM5 inhibitor C70, 7 days | hg19 | [Hinohara 2018, Cancer Cell](https://doi.org/10.1016/j.ccell.2018.10.014) |
+
+The signal is plotted as deposited in GEO, without further normalisation. Gene models are UCSC refGene. The pages contain
+only the region and its surroundings; further out the signal is shown as 0. If you use these data, please cite the original papers.
+
+## HOXA, H3K4me3
+
+Mouse motor neurons without the CTCF site between Hoxa5 and Hoxa6: H3K4me3 extends across the lost boundary to Hoxa7.
+
+`chr6:52,120,000-52,185,000` (mm9) · <a href="examples/HOXA_H3K4me3.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![HOXA, H3K4me3: arrows](../examples/HOXA_H3K4me3.arrows.png)
+
+![HOXA, H3K4me3: flow](../examples/HOXA_H3K4me3.flow.png)
+
+*Note:* No spike-in. H3K4me3 is also about 1.2 times higher away from the boundary, so part of the gain may be scaling.
+
+## HOXA, H3K27me3
+
+The same cells and region: H3K27me3 retreats where H3K4me3 extends.
+
+`chr6:52,120,000-52,185,000` (mm9) · <a href="examples/HOXA_H3K27me3.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![HOXA, H3K27me3: arrows](../examples/HOXA_H3K27me3.arrows.png)
+
+![HOXA, H3K27me3: flow](../examples/HOXA_H3K27me3.flow.png)
+
+*Note:* No spike-in.
+
+## SUV39H2, PRO-seq
+
+Human DLD-1 cells after NELF-C degradation: the paused polymerase peak moves about 90 bp downstream (to the right).
+
+`chr10:14,920,700-14,921,400` (hg19) · <a href="examples/SUV39H2_PROseq.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![SUV39H2, PRO-seq: arrows](../examples/SUV39H2_PROseq.arrows.png)
+
+![SUV39H2, PRO-seq: flow](../examples/SUV39H2_PROseq.flow.png)
+
+*Note:* Plus strand, one library per time point, 10 bp bins.
+
+## RAB8B, PRO-seq
+
+The same experiment: the peak moves about 50 bp downstream (to the right).
+
+`chr15:63,481,600-63,482,300` (hg19) · <a href="examples/RAB8B_PROseq.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![RAB8B, PRO-seq: arrows](../examples/RAB8B_PROseq.arrows.png)
+
+![RAB8B, PRO-seq: flow](../examples/RAB8B_PROseq.flow.png)
+
+*Note:* Plus strand, one library per time point, 10 bp bins.
+
+## FLCN, PRO-seq
+
+The same experiment on the minus strand: downstream is to the left, and the peak moves about 100 bp.
+
+`chr17:17,139,800-17,140,700` (hg19) · <a href="examples/FLCN_PROseq.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![FLCN, PRO-seq: arrows](../examples/FLCN_PROseq.arrows.png)
+
+![FLCN, PRO-seq: flow](../examples/FLCN_PROseq.flow.png)
+
+*Note:* Minus-strand values are negative in the GEO files and shown here as positive values. SignalVelocity needs non-negative signal, so flip the sign before you use these two files yourself.
+
+## YTHDC2, nuclear RNA
+
+Human HCT116 cells after CPSF73 degradation: transcription continues past the gene end, while the total signal in the window stays the same (1.03 times).
+
+`chr5:113,500,000-113,800,000` (hg38) · <a href="examples/YTHDC2_nuclearRNA.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![YTHDC2, nuclear RNA: arrows](../examples/YTHDC2_nuclearRNA.arrows.png)
+
+![YTHDC2, nuclear RNA: flow](../examples/YTHDC2_nuclearRNA.flow.png)
+
+*Note:* This is RNA, so "movement" means read-through, not a moving protein or histone mark.
+
+## LHX2, H3K27me3
+
+Human glioma line DIPGXIII with the H3K27M mutation, compared with the same line after removing it: H3K27me3 is confined to its core.
+
+`chr9:126,720,000-126,840,000` (hg19) · <a href="examples/LHX2_H3K27me3.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![LHX2, H3K27me3: arrows](../examples/LHX2_H3K27me3.arrows.png)
+
+![LHX2, H3K27me3: flow](../examples/LHX2_H3K27me3.flow.png)
+
+*Note:* We chose this locus; the paper does not name it. GEO does not say how the "normalized" tracks were scaled, so the gain at the core may partly be scaling.
+
+## ZMYND8, H3K4me3
+
+Human MCF7 cells treated with a KDM5 inhibitor: H3K4me3 spreads and rises.
+
+`chr20:45,970,000-46,000,000` (hg19) · <a href="examples/ZMYND8_H3K4me3.viewer.html" target="_blank"><b>Open interactive page</b></a>
+
+![ZMYND8, H3K4me3: arrows](../examples/ZMYND8_H3K4me3.arrows.png)
+
+![ZMYND8, H3K4me3: flow](../examples/ZMYND8_H3K4me3.flow.png)
+
+*Note:* The total signal rises 2.4 times, so an ordinary differential test would find this region too.
+
+## Rebuild the examples
+
+[`make_examples.py`](https://github.com/forrest1988/signalvelocity/blob/dev/v0.3-easy-cli/docs/examples/make_examples.py)
+reads the needed windows from GEO and rebuilds all pages and figures. The command shown on each page names the original
+GEO files; download them from the samples above to run it.

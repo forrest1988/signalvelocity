@@ -319,7 +319,8 @@ src/signalvelocity/
   genes.py      gene models for the viewer
   core.py       v0.2.0 implementation, kept as the reference
 tests/          engine, flow, track, CLI, pyGenomeTracks and viewer tests (viewer: needs Node.js, else partly skipped); v0.2.0 demo inputs and expected outputs
-docs/           changelog, figures, examples/ (interactive pages and PNGs from public GEO data)
+docs/           changelog, figures, examples/ (interactive pages and PNGs from public GEO data),
+                source/ (documentation pages for Read the Docs)
 ```
 
 ## License

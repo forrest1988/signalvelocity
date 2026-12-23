@@ -1,0 +1,6 @@
+# GitHub Pages (https://forrest1988.github.io/signalvelocity/) serves the example pages in this folder.
+# The documentation in source/ is built by Read the Docs instead.
+exclude:
+  - source
+  - build
+  - requirements.txt

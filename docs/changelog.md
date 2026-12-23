@@ -5,6 +5,8 @@ Newest first.
 ## 0.3.0.dev0 (unreleased, development branch `dev/v0.3-easy-cli`)
 
 ### Added
+- Documentation pages for Read the Docs: `docs/source/` (Sphinx, Markdown), `.readthedocs.yaml`, `docs/requirements.txt`.
+  Build locally with `pip install -r docs/requirements.txt . && sphinx-build -W docs/source docs/build/html`.
 - `--unchanged grey|hide|colour` for the flow style (also in the viewer and as `unchanged` in the pyGenomeTracks track).
   New default `grey`: flow lines have colour only between the lower and the higher track, where the conditions differ.
   Before, lines kept their colour down to 0, which made small changes on high signal look large. `colour` = old look.
