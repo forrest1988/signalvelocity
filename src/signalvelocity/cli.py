@@ -99,7 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
                       help="reproduce v0.2.0 numerics (published figures): 1/8 kernel typo, "
                            "integer-rounded maximum including flanks")
 
-    from .flow import DENSITY, MIN_CHANGE, WEIGHT
+    from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT
     fl = p.add_argument_group("flow style (lines that follow the signal instead of arrows)")
     fl.add_argument("--style", choices=["arrows", "flow"], default="arrows",
                     help="'flow' draws the cheapest mix of signal moving along the genome and "
@@ -113,6 +113,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="factor on the line widths")
     fl.add_argument("--min-change", type=_positive(float), default=MIN_CHANGE,
                     help="weakest change that gets a line, as a fraction of the scaling maximum")
+    fl.add_argument("--unchanged", choices=UNCHANGED, default=UNCHANGED[0],
+                    help="lines below both tracks, where the signal is the same in A and B: "
+                         "'grey', 'hide' (lines only where the tracks differ) or 'colour'")
 
     look = p.add_argument_group("appearance")
     look.add_argument("--no-tracks", action="store_true",
@@ -182,7 +185,7 @@ def main(argv=None):
     s = Settings(bins=ns.bins, bin_size=ns.bin_size, layers=ns.layers, max_value=ns.max_value,
                  legacy=ns.legacy, style=ns.style, reach=ns.reach,
                  line_density=ns.line_density, line_weight=ns.line_weight,
-                 min_change=ns.min_change, show_tracks=not ns.no_tracks, envelope=ns.envelope,
+                 min_change=ns.min_change, unchanged=ns.unchanged, show_tracks=not ns.no_tracks, envelope=ns.envelope,
                  smooth=ns.smooth, fig_width=ns.fig_width, arrow_width=ns.arrow_width,
                  arrow_scale=ns.arrow_scale, velocity_height=ns.panel_height,
                  formats=formats, dpi=ns.dpi, title=ns.title, write_tables=not ns.no_tables)

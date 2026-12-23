@@ -169,8 +169,8 @@
   }
 
   // ------------------------------------------------------------------ flow (see flow.py)
-  var FLOW = {floor: .02, flankReach: 2, spacing: .115, step: .015, minLength: .12, base: .01, fullColour: .15,
-              seeds: [.5, .2, .8, .35, .65, .08, .93], density: 2, weight: .5, minChange: .01};      // last three: defaults
+  var FLOW = {floor: .02, flankReach: 2, spacing: .115, step: .015, minLength: .12, minLengthHide: .06, headChanged: .09, headShared: .5, base: .01, fullColour: .15,
+              seeds: [.5, .2, .8, .35, .65, .08, .93], density: 2, weight: .5, minChange: .01, unchanged: "grey"};      // last four: defaults
 
   /* Cheapest flux J and in-place change S per bin; D = S + what movement brings in or takes away. */
   function solveFlow(a, b, dx, reach, scale) {
@@ -191,7 +191,7 @@
 
   /* Evenly spaced flow lines in inches, y up; each with a style per point and its arrow heads. */
   function flowLines(r, g, s) {
-    var p = r.plan, F = r.flow, w = g.axisWidth, h = g.height, sep = FLOW.spacing / s.density, keep = Math.min(3, Math.max(1, Math.trunc(sep / FLOW.step / 2))), cut = s.minChange;
+    var p = r.plan, F = r.flow, w = g.axisWidth, h = g.height, sep = FLOW.spacing / s.density, keep = Math.min(3, Math.max(1, Math.trunc(sep / FLOW.step / 2))), cut = s.minChange, hide = s.unchanged === "hide", grey = s.unchanged === "grey";
     var bp = (p.dispEnd - p.dispStart) / w, off = (p.dispStart - p.fetchStart) / p.binSize - .5, per = bp / p.binSize, eper = bp / r.res;
     var n = F.J.length, U = new Float64Array(n), V = new Float64Array(n), M = new Float64Array(n), C = new Float64Array(n), i, k;
     for (i = 0; i < n; i++) {
@@ -200,9 +200,11 @@
     }
     var grid = new Map(), STEP = FLOW.step;
     function top(x) { return Math.min(r.env[Math.min(Math.max(Math.trunc(x * eper), 0), r.env.length - 1)], g.yTop) * h / g.yTop; }
+    /* Height of the lower track: signal below it is present in both. */
+    function bottom(x) { var i = Math.min(Math.max(Math.trunc(x * eper), 0), r.pa.length - 1); return Math.min(r.pa[i], r.pb[i], g.yTop) * h / g.yTop; }
     function at(x, v) { var t = Math.min(Math.max(x * per + off, 0), n - 1), i = Math.min(Math.trunc(t), n - 2); return v[i] + (t - i) * (v[i + 1] - v[i]); }
     function dir(x, y) { var u = at(x, U), v = y * at(x, V), m = Math.sqrt(u * u + v * v); return m > 0 ? [u / m, v / m] : [0, 0]; }
-    function inside(x, y) { return x >= 0 && x <= w && y >= FLOW.base && y <= top(x) && at(x, M) >= cut; }
+    function inside(x, y) { return x >= 0 && x <= w && y >= FLOW.base && y <= top(x) && at(x, M) >= cut && (!hide || y >= bottom(x)); }
     function near(x, y, d) {
       var cx = Math.trunc(x / sep), cy = Math.trunc(y / sep);
       for (var i = cx - 1; i <= cx + 1; i++) for (var j = cy - 1; j <= cy + 1; j++) {
@@ -226,10 +228,10 @@
     var lines = [];
     FLOW.seeds.forEach(function (part) {
       for (k = 0; k < Math.trunc(w / (sep / 2)); k++) {
-        var x = (k + .5) * sep / 2, y = part * top(x);
+        var x = (k + .5) * sep / 2, low = hide ? bottom(x) : 0, y = low + part * (top(x) - low);
         if (!inside(x, y) || near(x, y, .95 * sep)) continue;
         var l = trace(x, y, -1).reverse(); l.push([x, y]); l = l.concat(trace(x, y, 1));
-        if ((l.length - 1) * STEP < FLOW.minLength) continue;
+        if ((l.length - 1) * STEP < (hide ? FLOW.minLengthHide : FLOW.minLength)) continue;
         lines.push(l);
         for (i = 0; i < l.length - 1 + keep; i += keep) {
           var e = l[Math.min(i, l.length - 1)], key = Math.trunc(e[0] / sep) * 65536 + Math.trunc(e[1] / sep);
@@ -240,16 +242,16 @@
     return lines.map(function (l) {
       var st = l.map(function (e) {
         var c = Math.min(Math.max(at(e[0], C) / FLOW.fullColour, -1), 1), t = .5 + 1.4 * Math.sqrt(Math.min(at(e[0], M), 1));
-        return [Math.floor(c * 8 + .5) / 8, Math.floor(t * 5 + .5) / 5];
+        return [Math.floor(c * 8 + .5) / 8, Math.floor(t * 5 + .5) / 5, +(grey && e[1] < bottom(e[0]))];
       });
-      return {points: l, styles: st, pieces: pieces(st), heads: arrowHeads(l, .075 * Math.sqrt(s.weight))};
+      return {points: l, styles: st, pieces: pieces(st), heads: arrowHeads(l, st, .075 * Math.sqrt(s.weight))};
     });
   }
 
   /* Index ranges of equal style; neighbours share a point. */
   function pieces(st) {
     var out = [], i = 0;
-    for (var j = 1; j <= st.length; j++) if (j === st.length || st[j][0] !== st[i][0] || st[j][1] !== st[i][1]) {
+    for (var j = 1; j <= st.length; j++) if (j === st.length || st[j][0] !== st[i][0] || st[j][1] !== st[i][1] || st[j][2] !== st[i][2]) {
       var e = Math.min(j, st.length - 1);
       if (e > i) out.push([i, e]);
       i = j;
@@ -257,13 +259,24 @@
     return out;
   }
 
-  function arrowHeads(l, size) {
-    var n = Math.max(1, Math.trunc((l.length - 1) * FLOW.step / 1.1 + .5)), out = [];
-    for (var k = 0; k < n; k++) {
-      var i = Math.min(Math.max(Math.trunc((k + .55) / n * (l.length - 1)), 1), l.length - 1), a = l[Math.max(i - 3, 0)], b = l[i];
-      var m = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])), c = (b[0] - a[0]) / m, s = (b[1] - a[1]) / m;
-      out.push([i, [[.55, 0], [-.45, .42], [-.45, -.42]].map(function (q) { return [b[0] + size * (q[0] * c - q[1] * s), b[1] + size * (q[0] * s + q[1] * c)]; })]);
-    }
+  /* Parts of a line that get arrow heads: changed or unchanged signal, without short parts. */
+  function stretches(st) {
+    var all = [], i = 0;
+    for (var j = 1; j <= st.length; j++) if (j === st.length || st[j][2] !== st[i][2]) { all.push([i, j - 1]); i = j; }
+    var long = all.filter(function (q) { return (q[1] - q[0]) * FLOW.step >= (st[q[0]][2] ? FLOW.headShared : FLOW.headChanged); });
+    return long.length ? long : [all.reduce(function (p, q) { return q[1] - q[0] > p[1] - p[0] ? q : p; })];
+  }
+
+  function arrowHeads(l, st, size) {
+    var out = [];
+    stretches(st).forEach(function (q) {
+      var len = q[1] - q[0], n = Math.max(1, Math.trunc(len * FLOW.step / 1.1 + .5));
+      for (var k = 0; k < n; k++) {
+        var i = Math.min(Math.max(q[0] + Math.trunc((k + .55) / n * len), 1), l.length - 1), a = l[Math.max(i - 3, 0)], b = l[i];
+        var m = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])), c = (b[0] - a[0]) / m, s = (b[1] - a[1]) / m;
+        out.push([i, [[.55, 0], [-.45, .42], [-.45, -.42]].map(function (q) { return [b[0] + size * (q[0] * c - q[1] * s), b[1] + size * (q[0] * s + q[1] * c)]; })]);
+      }
+    });
     return out;
   }
 
@@ -322,6 +335,7 @@
       if (s.density !== FLOW.density) c.push("--line-density", s.density);
       if (s.weight !== FLOW.weight) c.push("--line-weight", s.weight);
       if (s.minChange !== FLOW.minChange) c.push("--min-change", s.minChange);
+      if (s.unchanged !== FLOW.unchanged) c.push("--unchanged", s.unchanged);
     } else c.push("-l", r.layers);
     if (s.max) c.push("--max", s.max);
     if (s.legacy && s.style !== "flow") c.push("--legacy");

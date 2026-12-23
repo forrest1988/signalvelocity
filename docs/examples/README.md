@@ -1,7 +1,8 @@
 # Examples from public data
 
 Eight regions from five public studies. Every example has an interactive page (HTML) and two figures (PNG): the
-published **arrows** and the **flow** style. Red = more signal in condition B, blue = less.
+published **arrows** and the **flow** style. Red = more signal in condition B, blue = less, grey
+flow lines = signal present in both.
 
 The **Open interactive page** links below start the page in your browser. To keep a copy, download the `.viewer.html` file
 from this folder; it works without internet or installation. See [Interactive viewer](https://github.com/forrest1988/signalvelocity/blob/dev/v0.3-easy-cli/README.md#interactive-viewer) and

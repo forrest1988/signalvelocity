@@ -64,7 +64,7 @@ def test_flow_style_draws_the_lines_of_the_command(bws, tmp_path):
     from matplotlib.collections import LineCollection
     from signalvelocity.flow import Tracer, pieces
     from signalvelocity.pipeline import region_flow
-    ini = section(*bws, "style = flow\nreach = 300\nline_density = 1.2\n")
+    ini = section(*bws, "style = flow\nreach = 300\nline_density = 1.2\nunchanged = hide\n")
     for flip in (False, True):
         fig, q = render(ini, tmp_path, decreasing=flip)
         (lc,) = [c for ax in fig.axes for c in ax.collections if isinstance(c, LineCollection)]
@@ -74,7 +74,7 @@ def test_flow_style_draws_the_lines_of_the_command(bws, tmp_path):
     ax = lc.axes
     box, dpi = ax.get_window_extent(), fig.dpi
     tr = Tracer(region_flow(plan, sig, s), plan, sig, f.max_value, ax.get_ylim()[1],
-                box.width / dpi, box.height / dpi, density=1.2)
+                box.width / dpi, box.height / dpi, density=1.2, unchanged="hide")
     want = [np.array(line[i:j + 1]) for line in tr.lines() for i, j in pieces(tr.styles(line))]
     got = [p.vertices for p in lc.get_paths()]
     assert len(got) == len(want) > 5

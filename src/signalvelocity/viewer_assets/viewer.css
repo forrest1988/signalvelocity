@@ -25,6 +25,7 @@ h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; }
 .row.inline { grid-template-columns: 1fr auto; }
 .row.inline input { width: 92px; text-align: right; }
 .row.inline select { width: 142px; }
+.row.inline #unchanged { width: 126px; }
 output { color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 13px; }
 .auto { padding: 0 8px; font-size: 12px; line-height: 20px; border-radius: 10px; color: var(--ink2); }
 .auto[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }

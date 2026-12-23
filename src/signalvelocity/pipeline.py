@@ -10,7 +10,7 @@ import numpy as np
 
 from . import __version__
 from .engine import KERNEL_REACH, LEGACY_TRIM, VelocityField, compute_field
-from .flow import DENSITY, MIN_CHANGE, WEIGHT, Flow, auto_reach, compute_flow, flow_flank_bins
+from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT, Flow, auto_reach, compute_flow, flow_flank_bins
 from .plotting import auto_layers, make_geometry, sweep_figure, velocity_figure
 from .tracks import BinPlan, Region, RegionSignal, Track, load_signal, log, make_plan
 
@@ -28,6 +28,7 @@ class Settings:
     line_density: float = DENSITY     # flow: 1 = lines about 0.115 in apart
     line_weight: float = WEIGHT       # flow: factor on the line widths
     min_change: float = MIN_CHANGE    # flow: weakest change drawn, fraction of the maximum
+    unchanged: str = UNCHANGED[0]     # flow: lines below both tracks: grey | hide | colour
     show_tracks: bool = True
     envelope: str = "fill"            # fill | line | none
     smooth: str = "bin"               # bin | none | <bp>: sliding mean before display
@@ -130,7 +131,8 @@ def region_flow(plan: BinPlan, sig: RegionSignal, s: Settings) -> Flow | None:
 
 
 def flow_look(s: Settings) -> dict:
-    return {"density": s.line_density, "weight": s.line_weight, "cut": s.min_change}
+    return {"density": s.line_density, "weight": s.line_weight, "cut": s.min_change,
+            "unchanged": s.unchanged}
 
 
 def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Settings) -> Result:
@@ -149,7 +151,7 @@ def run(track_a: Track, track_b: Track, region: Region, out_prefix: str, s: Sett
                        "arrow_scale": round(geom.arrow_scale, 4)})
     else:
         params.update({"line_density": s.line_density, "line_weight": s.line_weight,
-                       "min_change": s.min_change})
+                       "min_change": s.min_change, "unchanged": s.unchanged})
     subtitle = (f"{region}  ·  {plan.bin_size:,} bp bins × {plan.n_bins}  ·  "
                 + (f"flow, reach {flow.reach:,} bp" if flow else
                    f"{fld.layers} layers of {fld.step:.3g}")

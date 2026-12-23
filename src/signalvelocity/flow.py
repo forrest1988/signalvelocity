@@ -17,6 +17,9 @@ For drawing, a point at height y inside the shape moves sideways with ``J / rho`
 with ``y * D / rho``. The vertical direction therefore always has the sign of the local change:
 lines sink where signal is lost and rise where it is gained.
 
+Below the lower of the two tracks the signal is the same in A and B. ``unchanged`` decides what
+lines look like there: grey, no lines at all (hide), or coloured like the rest (colour).
+
 ``viewer_assets/engine.js`` holds a port of this file; change both together (tests/test_viewer.py).
 """
 from __future__ import annotations
@@ -30,7 +33,10 @@ FLOOR = 0.02            # added to rho, as a fraction of the maximum
 FLANK_REACH = 2         # hidden flanks: this many times the reach on each side
 SPACING = 0.115         # inches between lines at density 1
 DENSITY, WEIGHT, MIN_CHANGE = 2.0, 0.5, 0.01        # defaults of the user settings
+UNCHANGED = ("grey", "hide", "colour")               # lines below both tracks; first = default
 STEP, MIN_LENGTH, BASE = 0.015, 0.12, 0.01          # inches
+MIN_LENGTH_HIDE = 0.06  # shortest line when lines are kept inside the changed part
+HEAD_CHANGED, HEAD_SHARED = 0.09, 0.5               # inches: shorter stretches get no arrow head
 SEED_HEIGHTS = (0.5, 0.2, 0.8, 0.35, 0.65, 0.08, 0.93)
 FULL_COLOUR = 0.15      # |D| / max at which a line has its full colour
 
@@ -101,7 +107,9 @@ class Tracer:
     """Evenly spaced flow lines in inches on a panel of ``width`` x ``height``."""
 
     def __init__(self, flow: Flow, plan, sig, vmax, y_top, width, height, density=DENSITY,
-                 cut=MIN_CHANGE):
+                 cut=MIN_CHANGE, unchanged=UNCHANGED[0]):
+        if unchanged not in UNCHANGED:
+            raise ValueError(f"unchanged = '{unchanged}' (use {', '.join(UNCHANGED)})")
         self.w, self.h, self.sep, self.cut = width, height, SPACING / density, cut
         # points kept to measure distances: closer together when the lines are
         self.keep = min(3, max(1, int(self.sep / STEP / 2)))
@@ -112,12 +120,18 @@ class Tracer:
         self.v = (flow.D / flow.rho).tolist()
         self.s = (np.hypot(flow.J / flow.reach, flow.D) / vmax).tolist()
         self.d = (flow.D / vmax).tolist()
-        self.env = (np.minimum(np.maximum(sig.bp_a, sig.bp_b), y_top) * height / y_top).tolist()
+        self.env, self.low = ((np.minimum(f(sig.bp_a, sig.bp_b), y_top) * height / y_top).tolist()
+                              for f in (np.maximum, np.minimum))
+        self.unchanged = unchanged
         self.eper = self.bp / sig.bp_res
         self.grid: dict = {}
 
     def top(self, x):
         return self.env[min(max(int(x * self.eper), 0), len(self.env) - 1)]
+
+    def bottom(self, x):
+        """Height of the lower track: signal below it is present in both."""
+        return self.low[min(max(int(x * self.eper), 0), len(self.low) - 1)]
 
     def at(self, x, arr):
         t = min(max(x * self.per + self.off, 0.0), len(arr) - 1.0)
@@ -130,7 +144,8 @@ class Tracer:
         return (u / m, v / m) if m > 0 else (0.0, 0.0)
 
     def inside(self, x, y):
-        return 0 <= x <= self.w and BASE <= y <= self.top(x) and self.at(x, self.s) >= self.cut
+        return (0 <= x <= self.w and BASE <= y <= self.top(x) and self.at(x, self.s) >= self.cut
+                and (self.unchanged != "hide" or y >= self.bottom(x)))
 
     def near(self, x, y, r):
         cx, cy = int(x / self.sep), int(y / self.sep)
@@ -155,15 +170,16 @@ class Tracer:
         return out
 
     def lines(self):
-        out = []
+        out, hide = [], self.unchanged == "hide"
         for part in SEED_HEIGHTS:
             for k in range(int(self.w / (self.sep / 2))):
                 x = (k + 0.5) * self.sep / 2
-                y = part * self.top(x)
+                low = self.bottom(x) if hide else 0.0
+                y = low + part * (self.top(x) - low)
                 if not self.inside(x, y) or self.near(x, y, 0.95 * self.sep):
                     continue
                 line = self.trace(x, y, -1)[::-1] + [(x, y)] + self.trace(x, y, 1)
-                if (len(line) - 1) * STEP < MIN_LENGTH:
+                if (len(line) - 1) * STEP < (MIN_LENGTH_HIDE if hide else MIN_LENGTH):
                     continue
                 out.append(line)
                 for p in line[::self.keep] + [line[-1]]:
@@ -171,15 +187,17 @@ class Tracer:
         return out
 
     def styles(self, line):
-        """Per point: colour position (-1 = loss, 0 = neutral, 1 = gain) and width in points.
+        """Per point: colour position (-1 = loss, 0 = neutral, 1 = gain), width in points, and
+        whether it is drawn in the grey of unchanged signal.
 
-        Both are rounded, so that a line consists of a few pieces of constant style.
+        Colour and width are rounded, so that a line consists of a few pieces of constant style.
         """
         out = []
-        for x, _ in line:
+        for x, y in line:
             c = min(max(self.at(x, self.d) / FULL_COLOUR, -1.0), 1.0)
             w = 0.5 + 1.4 * math.sqrt(min(self.at(x, self.s), 1.0))
-            out.append((math.floor(c * 8 + 0.5) / 8, math.floor(w * 5 + 0.5) / 5))
+            out.append((math.floor(c * 8 + 0.5) / 8, math.floor(w * 5 + 0.5) / 5,
+                        self.unchanged == "grey" and y < self.bottom(x)))
         return out
 
 
@@ -193,15 +211,31 @@ def pieces(styles):
     return [(a, b) for a, b in out if b > a]
 
 
-def arrow_heads(line, size=0.075, every=1.1):
-    """Triangles (inches) along a line: one in the middle, more on long lines."""
-    n = max(1, int((len(line) - 1) * STEP / every + 0.5))
+def stretches(styles):
+    """Parts of a line that get arrow heads: ``(first, last)`` of changed or unchanged signal.
+
+    Short parts are left out; when all are short, the longest one is returned.
+    """
+    out, i = [], 0
+    for j in range(1, len(styles) + 1):
+        if j == len(styles) or styles[j][2] != styles[i][2]:
+            out.append((i, j - 1))
+            i = j
+    long = [(a, b) for a, b in out
+            if (b - a) * STEP >= (HEAD_SHARED if styles[a][2] else HEAD_CHANGED)]
+    return long or [max(out, key=lambda r: r[1] - r[0])]
+
+
+def arrow_heads(line, styles, size=0.075, every=1.1):
+    """Triangles (inches) along a line: one in the middle of each stretch, more on long ones."""
     out = []
-    for k in range(n):
-        i = min(max(int((k + 0.55) / n * (len(line) - 1)), 1), len(line) - 1)
-        (x0, y0), (x, y) = line[max(i - 3, 0)], line[i]
-        m = math.sqrt((x - x0) ** 2 + (y - y0) ** 2)
-        c, s = (x - x0) / m, (y - y0) / m
-        out.append((i, [(x + size * (p * c - q * s), y + size * (p * s + q * c))
-                        for p, q in ((0.55, 0), (-0.45, 0.42), (-0.45, -0.42))]))
+    for a, b in stretches(styles):
+        n = max(1, int((b - a) * STEP / every + 0.5))
+        for k in range(n):
+            i = min(max(a + int((k + 0.55) / n * (b - a)), 1), len(line) - 1)
+            (x0, y0), (x, y) = line[max(i - 3, 0)], line[i]
+            m = math.sqrt((x - x0) ** 2 + (y - y0) ** 2)
+            c, s = (x - x0) / m, (y - y0) / m
+            out.append((i, [(x + size * (p * c - q * s), y + size * (p * s + q * c))
+                            for p, q in ((0.55, 0), (-0.45, 0.42), (-0.45, -0.42))]))
     return out

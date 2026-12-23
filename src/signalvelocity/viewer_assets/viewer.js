@@ -3,7 +3,7 @@
   "use strict";
   var E = SVEngine, D = JSON.parse(document.getElementById("data").textContent);
   var C = {gain: "#d6303b", loss: "#2b6cd4", ink: "#1d1f23", ink2: "#5f6670", grid: "#e4e7eb",
-           env: "#e9ecf0", envEdge: "#c3c9d1", a: "#8c939d", b: "#1d1f23", neutral: "#8b929c"};
+           env: "#e9ecf0", envEdge: "#c3c9d1", a: "#8c939d", b: "#1d1f23", neutral: "#8b929c", shared: "#b4bac3"};
   var FONT = "Arial, Helvetica, 'Liberation Sans', sans-serif";
   var LA = D.files.labels[0], LB = D.files.labels[1];
   var $ = function (id) { return document.getElementById(id); };
@@ -26,6 +26,7 @@
   function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
   /* Flow colour: neutral grey at 0, full gain or loss colour at 1 or -1. */
   function mix(c) { var a = rgb(C.neutral), b = rgb(c > 0 ? C.gain : C.loss); return "rgb(" + a.map(function (v, i) { return Math.round(v + Math.abs(c) * (b[i] - v)); }).join() + ")"; }
+  function flowColour(st) { return st[2] ? C.shared : mix(st[0]); }
   function text(x, y, t, o) {
     o = o || {};
     return '<text x="' + f1(x) + '" y="' + f1(y) + '" font-size="' + (o.size || 12) + '" fill="' + (o.fill || C.ink2) + '"' +
@@ -46,8 +47,8 @@
     o.push(text(L, 22, s.title || LB + " vs " + LA, {size: 17, fill: C.ink, bold: true}));
     o.push(text(L, 41, reg.chrom + ":" + int(p.start) + "-" + int(p.end) + "  ·  " + int(p.binSize) + " bp bins × " + p.bins +
       "  ·  " + (s.style === "flow" ? "flow, reach " + int(p.reach) + " bp" : r.layers + " layers of " + num(r.step) + (s.legacy ? "  ·  v0.2.0 calculation" : ""))));
-    var lw = wide("higher in " + LB) + 15, kx = R - 2 * lw - 12;
-    [["higher in " + LB, C.gain], ["lower in " + LB, C.loss]].forEach(function (q, i) {
+    var both = s.style === "flow" && s.unchanged === "grey", lw = wide("higher in " + LB) + 15, kx = R - 2 * lw - 12 - (both ? wide("in both") + 27 : 0);
+    [["higher in " + LB, C.gain], ["lower in " + LB, C.loss]].concat(both ? [["in both", C.shared]] : []).forEach(function (q, i) {
       var x = kx + i * (lw + 12);
       o.push('<path d="M' + f1(x) + ' 45l10 4.5l-10 4.5z" fill="' + q[1] + '"/>' + text(x + 15, 53.5, q[0], {fill: C.ink}));
     });
@@ -119,9 +120,9 @@
         var d = [];
         for (var i = q[0]; i < q[1]; i += 2) d.push(P(l.points[i]));       // every second point is smooth enough
         d.push(P(l.points[q[1]]));
-        o.push('<path d="M' + d.join("L") + '" stroke="' + mix(l.styles[q[0]][0]) + '" stroke-width="' + f1(l.styles[q[0]][1] * s.weight * k / 72) + '"/>');
+        o.push('<path d="M' + d.join("L") + '" stroke="' + flowColour(l.styles[q[0]]) + '" stroke-width="' + f1(l.styles[q[0]][1] * s.weight * k / 72) + '"/>');
       });
-      l.heads.forEach(function (h) { heads += '<path d="M' + h[1].map(P).join("L") + 'z" fill="' + mix(l.styles[h[0]][0]) + '"/>'; });
+      l.heads.forEach(function (h) { heads += '<path d="M' + h[1].map(P).join("L") + 'z" fill="' + flowColour(l.styles[h[0]]) + '"/>'; });
     });
     o.push("</g><g>" + heads + "</g>");
   }
@@ -244,6 +245,7 @@
     set("weight", s.weight); $("weightOut").textContent = Math.round(s.weight * 100) + "%";
     if (document.activeElement !== $("minChange")) $("minChange").value = 100 * Math.log(s.minChange / .001) / Math.log(300);
     $("minChangeOut").textContent = "below " + num(s.minChange * 100) + "%"; set("minChangeNum", num(s.minChange * 100));
+    $("unchanged").value = s.unchanged;
     set("title", s.title); $("title").placeholder = LB + " vs " + LA;
     $("smooth").value = s.smooth; $("envelope").checked = s.envelope !== "none";
     ["tracks", "genes", "legacy"].forEach(function (k) { $(k).checked = s[k]; });
@@ -271,6 +273,7 @@
   on("maxAuto", "click", function () { s.max = 0; });
   on("arrow", "input", function (t) { s.arrow = +t.value; });
   on("height", "input", function (t) { s.height = +t.value; });
+  on("unchanged", "change", function (t) { s.unchanged = t.value; });
   on("smooth", "change", function (t) { s.smooth = t.value; });
   on("envelope", "change", function (t) { s.envelope = t.checked ? (D.init.envelope === "line" ? "line" : "fill") : "none"; });
   ["tracks", "genes", "legacy"].forEach(function (k) { on(k, "change", function (t) { s[k] = t.checked; }); });

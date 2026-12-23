@@ -59,7 +59,7 @@ signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO \
 
 - **Arrows | Flow** switches between the published arrows and the [flow style](#flow-style).
 - Sliders redraw the plot at once: bins, signal scale and panel height; layers and arrow size for arrows; reach, line
-  density, line weight and hiding weak changes for flow.
+  density, line weight, hiding weak changes and shared signal for flow.
 - Drag the plot to move along the genome; Ctrl (⌘) + scroll or the buttons to zoom; hover a bin to read its values.
 - **Command for this view** is the `signalvelocity` call that draws the same plot as PDF/PNG with all tables.
   **Save SVG** and **Save PNG** save what you see (genes included).
@@ -83,6 +83,8 @@ signalvelocity -a WT.bw -b KO.bw -r chr9:69,035,000-69,039,600 --labels WT KO --
 
 Lines that sink (blue) mark lost signal and lines that rise (red) mark gained signal. A line that runs sideways from
 blue to red marks signal that is better explained by movement. Growth or loss in place gives nearly vertical lines.
+Colour marks only the part that differs, between the lower and the higher track. Below the lower track the signal is the
+same in both conditions, and the lines are grey.
 
 | What | Default | Override |
 |---|---|---|
@@ -90,14 +92,15 @@ blue to red marks signal that is better explained by movement. Growth or loss in
 | Line density | 2 (lines about 0.06 in apart; 1 = 0.115 in) | `--line-density 3` |
 | Line width | 0.5 (within a plot, thicker = stronger change) | `--line-weight 1` |
 | Weakest change that gets a line | 1% of the maximum | `--min-change 0.04` |
+| Lines in signal shared by both tracks | grey | `--unchanged hide` (no lines there) or `colour` |
 
 **How to read it.** The flow is a different calculation from the published arrows, which remain the default. It shows
 the *simplest explanation* of the change, not proof that the same molecules moved. **Reach** decides how much is
 explained by movement, so state it with the figure and check that the conclusion holds for a shorter and a longer
 reach (the viewer has a slider).
 
-The low default of `--min-change` also shows small differences, which can be noise between two similar tracks. Thin grey
-lines are weak changes; raise the value (e.g. 0.04) to hide them.
+The low default of `--min-change` also shows small differences, which can be noise between two similar tracks. Raise the
+value (e.g. 0.04) to hide them.
 
 ## Choosing the grid
 
@@ -137,7 +140,7 @@ be reproduced or a choice pinned.
 -l/--layers N
 --max VALUE              signal represented by all layers together
 --style arrows|flow      flow: lines instead of arrows; --reach BP  --line-density X
-                         --line-weight X  --min-change FRACTION
+                         --line-weight X  --min-change FRACTION  --unchanged grey|hide|colour
 --smooth bin|none|BP     sliding mean before drawing the fused shape and track lines
                          (default 'bin': one bin wide, i.e. what the arrows see)
 --envelope fill|line|none   fused shape behind the arrows

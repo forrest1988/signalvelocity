@@ -11,12 +11,11 @@ pyGenomeTracks installed; the rest of the package never imports this module.
 """
 from __future__ import annotations
 
-from matplotlib.lines import Line2D
 from pygenometracks.tracks.GenomeTrack import GenomeTrack
 
-from .flow import DENSITY, MIN_CHANGE, WEIGHT
+from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT
 from .pipeline import Settings, compute, flow_look, region_flow
-from .plotting import STYLE, _step_xy, draw_field, draw_flow, make_geometry
+from .plotting import STYLE, _step_xy, colour_key, draw_field, draw_flow, make_geometry
 from .tracks import Region, Track
 
 import numpy as np
@@ -57,6 +56,8 @@ style = arrows
 #line_density = {DENSITY:g}
 #line_weight = {WEIGHT:g}
 #min_change = {MIN_CHANGE:g}
+# flow only: lines below both tracks, where the signal is the same: grey, hide or colour
+#unchanged = {UNCHANGED[0]}
 # arrow and line colours: higher in B, lower in B
 color = {STYLE['gain']}
 negative_color = {STYLE['loss']}
@@ -69,7 +70,7 @@ show_data_range = true
                            "max_value": None, "envelope": "fill", "smooth": "bin",
                            "kernel": "corrected", "style": "arrows", "reach": None,
                            "line_density": DENSITY, "line_weight": WEIGHT,
-                           "min_change": MIN_CHANGE, "color": STYLE["gain"],
+                           "min_change": MIN_CHANGE, "unchanged": UNCHANGED[0], "color": STYLE["gain"],
                            "negative_color": STYLE["loss"], "show_layer_grid": True,
                            "show_legend": True, "show_data_range": True,
                            "orientation": None}
@@ -79,10 +80,12 @@ show_data_range = true
                              "bin_size": {"auto": None}}
     POSSIBLE_PROPERTIES = {"envelope": ["fill", "line", "none"],
                            "kernel": ["corrected", "v0.2.0"], "style": ["arrows", "flow"],
+                           "unchanged": list(UNCHANGED),
                            "orientation": [None, "inverted"]}
     BOOLEAN_PROPERTIES = ["show_layer_grid", "show_legend", "show_data_range"]
     STRING_PROPERTIES = ["file", "second_file", "file_type", "title", "overlay_previous",
                          "orientation", "label_a", "label_b", "envelope", "smooth", "kernel", "style",
+                         "unchanged",
                          "color", "negative_color"]
     FLOAT_PROPERTIES = {"height": [0, np.inf], "max_value": [1e-12, np.inf],
                         "line_density": [0.1, 10], "line_weight": [0.01, 100], "min_change": [0, 1]}
@@ -119,7 +122,8 @@ show_data_range = true
                         max_value=p["max_value"], legacy=p["kernel"] == "v0.2.0",
                         envelope=p["envelope"], smooth=p["smooth"], style=p["style"],
                         reach=p["reach"], line_density=p["line_density"],
-                        line_weight=p["line_weight"], min_change=p["min_change"])
+                        line_weight=p["line_weight"], min_change=p["min_change"],
+                        unchanged=p["unchanged"])
 
     def compute_region(self, chrom, start, end):
         """(plan, sig, field) for the plotted region, or None if there is nothing to draw."""
@@ -180,10 +184,9 @@ show_data_range = true
 
     def draw_legend(self, ax):
         p = self.properties
-        keys = [Line2D([], [], marker=">", ls="", ms=6, mew=0, color=p[c])
-                for c in ("color", "negative_color")]
-        leg = ax.legend(keys, [f"higher in {self.track_b.label}", f"lower in {self.track_b.label}"],
-                        loc="upper right", ncol=2, fontsize="x-small", handletextpad=0.1,
+        keys, names = colour_key(self.track_b.label, self.flow is not None and p["unchanged"] == "grey",
+                                 p["color"], p["negative_color"])
+        leg = ax.legend(keys, names, loc="upper right", ncol=3, fontsize="x-small", handletextpad=0.1,
                         columnspacing=0.9, borderpad=0.2, borderaxespad=0.1, frameon=True,
                         framealpha=0.8, edgecolor="none", facecolor="white",
                         labelcolor=STYLE["ink"])

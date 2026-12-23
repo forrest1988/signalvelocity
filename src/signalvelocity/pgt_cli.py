@@ -102,7 +102,8 @@ def velocity_section(a):
 def _grid_options(a):
     return [("number_of_bins", a.bins), ("bin_size", a.bin_size), ("layers", a.layers),
             ("max_value", a.max), ("kernel", "v0.2.0" if a.legacy else None),
-            ("style", "flow" if a.style == "flow" else None), ("reach", a.reach)]
+            ("style", "flow" if a.style == "flow" else None), ("reach", a.reach),
+            ("unchanged", a.unchanged)]
 
 
 def _section(name, opts):
@@ -176,6 +177,8 @@ def ini_main(argv):
     p.add_argument("--legacy", action="store_true", help="exact v0.2.0 behaviour")
     p.add_argument("--style", choices=["arrows", "flow"], default="arrows",
                    help="flow: lines for signal that moves and signal gained or lost in place")
+    p.add_argument("--unchanged", choices=["grey", "hide", "colour"],
+                   help="flow: lines below both tracks, where the signal is the same [default: grey]")
     p.add_argument("--reach", type=int, help="flow: how far signal may move, in bp [default: a "
                                              "tenth of the plotted region]")
     low = p.add_mutually_exclusive_group()
@@ -194,6 +197,8 @@ def ini_main(argv):
             p.error(f"file not found: {f}")
     if a.style == "flow" and a.legacy:
         p.error("--style flow and --legacy exclude each other")
+    if a.unchanged and a.style != "flow":
+        p.error("--unchanged needs --style flow")
     if a.reach is not None and (a.style != "flow" or a.reach < 1):
         p.error("--reach needs --style flow and a value of at least 1 bp")
     if a.base:

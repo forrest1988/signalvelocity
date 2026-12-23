@@ -118,6 +118,8 @@ FLOW_CASES = [
      {"reach": 900, "line_density": 1.6, "min_change": 0.1, "max_value": 25}),
     ({"density": 3, "weight": 0.2, "minChange": 0.001},
      {"line_density": 3, "line_weight": 0.2, "min_change": 0.001}),
+    ({"unchanged": "hide"}, {"unchanged": "hide"}),
+    ({"unchanged": "colour", "max": 12}, {"unchanged": "colour", "max_value": 12}),
     ({"smooth": "none", "density": 0.6, "layers": 12, "legacy": True},    # neither applies
      {"smooth": "none", "line_density": 0.6, "layers": 12}),
 ]
@@ -140,7 +142,7 @@ def test_flow_matches_the_command_line(tracks, tmp_path):
         g = make_geometry(plan.n_bins, fld.layers, fld.max_value,
                           float(np.maximum(sig.bp_a, sig.bp_b).max()))
         tr = Tracer(flow, plan, sig, fld.max_value, g.y_top, g.axis_width, g.velocity_height,
-                    density=s.line_density, cut=s.min_change)
+                    density=s.line_density, cut=s.min_change, unchanged=s.unchanged)
         lines = tr.lines()
         assert len(lines) == len(r["lines"]), where
         for got, line in zip(r["lines"], lines):
@@ -148,7 +150,9 @@ def test_flow_matches_the_command_line(tracks, tmp_path):
             st = tr.styles(line)
             np.testing.assert_allclose(got["styles"], st, err_msg=where)
             assert [tuple(p) for p in got["pieces"]] == pieces(st), where
-            for (i, tri), (j, want) in zip(got["heads"], arrow_heads(line, 0.075 * s.line_weight ** 0.5)):
+            heads = arrow_heads(line, st, 0.075 * s.line_weight ** 0.5)
+            assert len(heads) == len(got["heads"]), where
+            for (i, tri), (j, want) in zip(got["heads"], heads):
                 assert i == j, where
                 np.testing.assert_allclose(tri, want, atol=1e-4, err_msg=where)
         total += len(lines)
@@ -160,11 +164,11 @@ def test_shown_flow_command_draws_the_same_view(tracks, tmp_path):
     import shlex
     data = payload(viewer_html(*tracks, [REGION], Settings(style="flow", line_weight=1.4)))
     assert data["init"]["style"] == "flow"
-    r = in_node(data, [(41_000, 43_500, {"density": 1.25, "minChange": 0.07, "layers": 9})],
+    r = in_node(data, [(41_000, 43_500, {"density": 1.25, "minChange": 0.07, "layers": 9, "unchanged": "hide"})],
                 tmp_path)[0]
     ns = cli.build_parser().parse_args(shlex.split(r["command"])[1:])
     assert (ns.style, ns.reach, ns.line_density, ns.line_weight, ns.min_change, ns.layers,
-            ns.legacy) == ("flow", 250, 1.25, 1.4, 0.07, None, False)
+            ns.legacy, ns.unchanged) == ("flow", 250, 1.25, 1.4, 0.07, None, False, "hide")
 
 
 @needs_node

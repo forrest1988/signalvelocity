@@ -41,6 +41,8 @@
       <div class="row"><label for="weight">Line weight</label><output id="weightOut"></output><input type="range" id="weight" min="0.2" max="2.5" step="0.05"></div>
       <div class="row"><label for="minChange">Hide weak changes</label><output id="minChangeOut"></output><input type="range" id="minChange" min="0" max="100" step="1"></div>
       <div class="row inline"><label for="minChangeNum">Exact value (%)</label><input type="number" id="minChangeNum" min="0.1" max="100" step="any"></div>
+      <div class="row inline"><label for="unchanged">Shared signal</label><select id="unchanged" aria-describedby="unchangedHint"><option value="grey">Grey lines</option><option value="hide">No lines</option><option value="colour">Coloured lines</option></select></div>
+      <p class="hint" id="unchangedHint">Below the lower track nothing differs. Colour marks only the part that does.</p>
     </section>
     <section>
       <h2>Grid</h2>

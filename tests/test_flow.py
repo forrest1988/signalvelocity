@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from signalvelocity import cli  # noqa: E402
-from signalvelocity.flow import Tracer, auto_reach, solve_flow  # noqa: E402
+from signalvelocity.flow import Tracer, arrow_heads, auto_reach, solve_flow  # noqa: E402
 from signalvelocity.pipeline import Settings, compute, region_flow  # noqa: E402
 from signalvelocity.plotting import make_geometry  # noqa: E402
 from signalvelocity.tracks import Region, Track  # noqa: E402
@@ -51,14 +51,14 @@ def tracks(tmp_path_factory):
     return out
 
 
-def flow_of(pair, cut=0.01, **kw):
+def flow_of(pair, cut=0.01, unchanged="grey", **kw):
     s = Settings(style="flow", **kw)
     plan, sig, fld, _ = compute(*pair, REGION, s)
     flow = region_flow(plan, sig, s)
     geom = make_geometry(plan.n_bins, fld.layers, fld.max_value,
                          float(np.maximum(sig.bp_a, sig.bp_b).max()))
     tr = Tracer(flow, plan, sig, fld.max_value, geom.y_top, geom.axis_width, geom.velocity_height,
-                cut=cut)
+                cut=cut, unchanged=unchanged)
     return plan, sig, flow, tr
 
 
@@ -121,6 +121,34 @@ def test_lines_rise_only_where_signal_is_gained(tracks):
     assert seen > 500
 
 
+def test_colour_marks_only_the_difference_between_the_tracks(tracks):
+    for name in ("shift", "spread", "gain", "loss"):
+        grey, hide, colour = (flow_of(tracks[name], unchanged=u)[3] for u in ("grey", "hide", "colour"))
+        lines = grey.lines()
+        assert lines == colour.lines(), name                  # same lines, only the colour differs
+        shared = 0
+        for line in lines:
+            st = grey.styles(line)
+            for (x, y), (_, _, is_shared) in zip(line, st):
+                i = min(int(x * grey.eper), len(grey.low) - 1)
+                assert is_shared == (y < grey.low[i])
+                shared += is_shared
+            assert not any(q[2] for q in colour.styles(line))
+            if sum(not q[2] for q in st) > 40 and len({q[2] for q in st}) == 2:
+                heads = [st[i][2] for i, _ in arrow_heads(line, st)]
+                assert False in heads, name                   # the changed part has an arrow head
+        assert shared > 100, name
+        inside = hide.lines()
+        assert len(inside) > 5, name
+        assert all(y >= hide.bottom(x) for line in inside for x, y in line), name
+    # a gain from 20 to 40 is drawn between 20 and 40 at the summit, not from 0
+    *_, tr = flow_of(tracks["gain"], unchanged="hide")
+    near = [y for line in tr.lines() for x, y in line if abs(x - tr.w / 2) < 0.1]
+    assert min(near) > 0.45 * tr.top(tr.w / 2)
+    with pytest.raises(ValueError):
+        flow_of(tracks["gain"], unchanged="blue")
+
+
 def test_longer_reach_moves_more(tracks):
     share = [np.abs(flow_of(tracks["shift"], reach=r)[2].S).sum() for r in (50, 200, 800)]
     assert share[0] > share[1] > share[2]
@@ -134,11 +162,12 @@ def test_command_line(tracks, tmp_path):
     a, b = tracks["shift"]
     args = ["-a", a.path, "-b", b.path, "-r", "chr1:4000-8000", "-o", str(tmp_path / "x"),
             "--formats", "png", "--dpi", "50"]
-    assert cli.main(args + ["--style", "flow", "--reach", "300", "--line-density", "1.5"]) == 0
+    assert cli.main(args + ["--style", "flow", "--reach", "300", "--line-density", "1.5",
+                            "--unchanged", "hide"]) == 0
     assert sorted(os.listdir(tmp_path)) == ["x.bins.bed", "x.flow.tsv", "x.params.json",
                                             "x.velocity.png"]
     p = json.load(open(tmp_path / "x.params.json"))
-    assert (p["style"], p["reach_bp"], p["line_density"]) == ("flow", 300, 1.5) and "layers" not in p
+    assert (p["style"], p["reach_bp"], p["line_density"], p["unchanged"]) == ("flow", 300, 1.5, "hide") and "layers" not in p
     t = np.genfromtxt(tmp_path / "x.flow.tsv", names=True, dtype=None, encoding=None)
     np.testing.assert_allclose(t["moved"] + t["in_place"], t["signal_b"] - t["signal_a"], atol=1e-3)
     for bad in (["--legacy"], ["--sweep-layers", "4,5"], ["--reach", "0"]):

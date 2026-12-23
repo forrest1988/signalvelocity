@@ -18,7 +18,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-from .flow import DENSITY, MIN_CHANGE, WEIGHT, Tracer, arrow_heads, pieces
+from .flow import DENSITY, MIN_CHANGE, UNCHANGED, WEIGHT, Tracer, arrow_heads, pieces
 
 STYLE = {
     "gain": "#d6303b",        # more signal in B
@@ -31,7 +31,8 @@ STYLE = {
     "track_a": "#8c939d",
     "track_b": "#1d1f23",
     "band_alpha": 0.28,
-    "flow_neutral": "#8b929c",   # flow line where the signal does not change
+    "flow_neutral": "#8b929c",   # flow line where the change is close to 0
+    "flow_shared": "#b4bac3",    # flow line below both tracks (signal present in A and B)
 }
 FONT_FAMILY = ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"]  # TrueType first (editable PDF)
 
@@ -144,18 +145,20 @@ def draw_envelope(ax, sig, envelope):
 
 
 def draw_flow(ax, flow, plan, sig, geom, max_value, envelope="fill", density=DENSITY,
-              weight=WEIGHT, cut=MIN_CHANGE, gain=None, loss=None):
+              weight=WEIGHT, cut=MIN_CHANGE, unchanged=UNCHANGED[0], gain=None, loss=None):
     """Fused shape and flow lines on ``ax`` (see flow.py). Returns the number of lines."""
     draw_envelope(ax, sig, envelope)
     tr = Tracer(flow, plan, sig, max_value, geom.y_top, geom.axis_width, geom.velocity_height,
-                density=density, cut=cut)
+                density=density, cut=cut, unchanged=unchanged)
     to_data = np.array([tr.bp, geom.y_top / geom.velocity_height])
     offset = np.array([plan.disp_start, 0.0])
+    shared_colour = np.array(to_rgba(STYLE["flow_shared"]))
     mid, ends = np.array(to_rgba(STYLE["flow_neutral"])), {
         True: np.array(to_rgba(gain or STYLE["gain"])), False: np.array(to_rgba(loss or STYLE["loss"]))}
 
-    def colour(c):
-        return mid + abs(c) * (ends[c > 0] - mid)
+    def colour(style):
+        c, _, shared = style
+        return shared_colour if shared else mid + abs(c) * (ends[c > 0] - mid)
 
     segs, cols, widths, heads, head_cols = [], [], [], [], []
     lines = tr.lines()
@@ -163,11 +166,11 @@ def draw_flow(ax, flow, plan, sig, geom, max_value, envelope="fill", density=DEN
         xy, st = np.array(line) * to_data + offset, tr.styles(line)
         for i, j in pieces(st):
             segs.append(xy[i:j + 1])
-            cols.append(colour(st[i][0]))
+            cols.append(colour(st[i]))
             widths.append(st[i][1] * weight)
-        for i, tri in arrow_heads(line, 0.075 * math.sqrt(weight)):
+        for i, tri in arrow_heads(line, st, 0.075 * math.sqrt(weight)):
             heads.append(np.array(tri) * to_data + offset)
-            head_cols.append(colour(st[i][0]))
+            head_cols.append(colour(st[i]))
     ax.add_collection(LineCollection(segs, colors=cols, linewidths=widths, capstyle="round",
                                      zorder=3), autolim=False)
     ax.add_collection(PolyCollection(heads, facecolors=head_cols, edgecolors="none", zorder=3.1),
@@ -200,6 +203,14 @@ def draw_field(ax, field, plan, sig, geom, envelope="fill", grid=True, gain=None
               color=rgba[keep], units="inches", width=geom.arrow_width,
               scale=geom.arrow_scale, pivot="mid", angles="uv", zorder=3,
               headwidth=3.2, headlength=4.0, headaxislength=3.6, minlength=0.0)
+
+
+def colour_key(label_b, shared=False, gain=None, loss=None):
+    """Legend handles and names; ``shared`` adds the grey of signal present in both tracks."""
+    names = {f"higher in {label_b}": gain or STYLE["gain"], f"lower in {label_b}": loss or STYLE["loss"]}
+    if shared:
+        names["in both"] = STYLE["flow_shared"]
+    return [Line2D([], [], marker=">", ls="", ms=6, mew=0, color=c) for c in names.values()], list(names)
 
 
 def draw_velocity(ax, field, plan, sig, geom, envelope="fill", grid=True, flow=None,
@@ -280,11 +291,11 @@ def velocity_figure(field, plan, sig, labels, geom, show_tracks=True, envelope="
         fig.text(MARGIN_L / W, top - 0.22 / fig_h, subtitle, ha="left", va="top",
                  fontsize=7.5, color=STYLE["ink2"])
     # arrow key, right-aligned above the velocity panel
-    key = [Line2D([], [], marker=">", ls="", color=STYLE["gain"], markersize=6),
-           Line2D([], [], marker=">", ls="", color=STYLE["loss"], markersize=6)]
-    fig.legend(key, [f"higher in {labels[1]}", f"lower in {labels[1]}"],
+    key, names = colour_key(labels[1], flow is not None and
+                            (flow_look or {}).get("unchanged", UNCHANGED[0]) == "grey")
+    fig.legend(key, names,
                loc="upper right", bbox_to_anchor=((MARGIN_L + geom.axis_width) / W, top + 0.02 / fig_h),
-               frameon=False, ncol=2, fontsize=7, handletextpad=0.2, columnspacing=1.0,
+               frameon=False, ncol=3, fontsize=7, handletextpad=0.2, columnspacing=1.0,
                labelcolor=STYLE["ink"])
     return fig
 

@@ -66,7 +66,8 @@ def _initial(s: Settings) -> dict:
             "smooth": str(s.smooth), "tracks": s.show_tracks, "title": s.title or "",
             "genes": True, "arrow": 1, "height": 1,
             "style": s.style, "reach": s.reach or 0, "density": s.line_density,
-            "weight": s.line_weight, "minChange": s.min_change}
+            "weight": s.line_weight, "minChange": s.min_change,
+            "unchanged": s.unchanged}
 
 
 def _asset(name: str) -> str:
