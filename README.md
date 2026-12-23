@@ -12,7 +12,8 @@ difference between them.
 
 ![Example: H3K4me3 at FXN, ST1 vs DMSO](docs/img/example_H3K4me3.velocity.png)
 
-**[Examples from public data](docs/examples/README.md)**: eight regions from five GEO datasets, each as an interactive page and as PNG figures.
+**[Examples from public data](https://forrest1988.github.io/signalvelocity/examples/)**: eight regions from five GEO datasets, each as an interactive page that opens in
+the browser and as PNG figures ([files](docs/examples)).
 
 ---
 

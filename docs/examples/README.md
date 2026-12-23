@@ -3,9 +3,9 @@
 Eight regions from five public studies. Every example has an interactive page (HTML) and two figures (PNG): the
 published **arrows** and the **flow** style. Red = more signal in condition B, blue = less.
 
-**To open a page:** download the `.viewer.html` file (on GitHub: click it, then *Download raw file*) and open it in a
-browser. It works without internet or installation. See [Interactive viewer](../../README.md#interactive-viewer) and
-[Flow style](../../README.md#flow-style) for how to read and tune the plots.
+The **Open interactive page** links below start the page in your browser. To keep a copy, download the `.viewer.html` file
+from this folder; it works without internet or installation. See [Interactive viewer](https://github.com/forrest1988/signalvelocity/blob/dev/v0.3-easy-cli/README.md#interactive-viewer) and
+[Flow style](https://github.com/forrest1988/signalvelocity/blob/dev/v0.3-easy-cli/README.md#flow-style) for how to read and tune the plots.
 
 ## Datasets
 
@@ -27,7 +27,7 @@ only the region and its surroundings; further out the signal is shown as 0. If y
 
 Mouse motor neurons without the CTCF site between Hoxa5 and Hoxa6: H3K4me3 extends across the lost boundary to Hoxa7.
 
-`chr6:52,120,000-52,185,000` (mm9) · **[Interactive page](HOXA_H3K4me3.viewer.html)** · [arrows PNG](HOXA_H3K4me3.arrows.png) · [flow PNG](HOXA_H3K4me3.flow.png)
+`chr6:52,120,000-52,185,000` (mm9) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/HOXA_H3K4me3.viewer.html)** · [arrows PNG](HOXA_H3K4me3.arrows.png) · [flow PNG](HOXA_H3K4me3.flow.png)
 
 ![HOXA, H3K4me3: arrows](HOXA_H3K4me3.arrows.png)
 
@@ -39,7 +39,7 @@ Mouse motor neurons without the CTCF site between Hoxa5 and Hoxa6: H3K4me3 exten
 
 The same cells and region: H3K27me3 retreats where H3K4me3 extends.
 
-`chr6:52,120,000-52,185,000` (mm9) · **[Interactive page](HOXA_H3K27me3.viewer.html)** · [arrows PNG](HOXA_H3K27me3.arrows.png) · [flow PNG](HOXA_H3K27me3.flow.png)
+`chr6:52,120,000-52,185,000` (mm9) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/HOXA_H3K27me3.viewer.html)** · [arrows PNG](HOXA_H3K27me3.arrows.png) · [flow PNG](HOXA_H3K27me3.flow.png)
 
 ![HOXA, H3K27me3: arrows](HOXA_H3K27me3.arrows.png)
 
@@ -51,7 +51,7 @@ The same cells and region: H3K27me3 retreats where H3K4me3 extends.
 
 Human DLD-1 cells after NELF-C degradation: the paused polymerase peak moves about 90 bp downstream (to the right).
 
-`chr10:14,920,700-14,921,400` (hg19) · **[Interactive page](SUV39H2_PROseq.viewer.html)** · [arrows PNG](SUV39H2_PROseq.arrows.png) · [flow PNG](SUV39H2_PROseq.flow.png)
+`chr10:14,920,700-14,921,400` (hg19) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/SUV39H2_PROseq.viewer.html)** · [arrows PNG](SUV39H2_PROseq.arrows.png) · [flow PNG](SUV39H2_PROseq.flow.png)
 
 ![SUV39H2, PRO-seq: arrows](SUV39H2_PROseq.arrows.png)
 
@@ -63,7 +63,7 @@ Human DLD-1 cells after NELF-C degradation: the paused polymerase peak moves abo
 
 The same experiment: the peak moves about 50 bp downstream (to the right).
 
-`chr15:63,481,600-63,482,300` (hg19) · **[Interactive page](RAB8B_PROseq.viewer.html)** · [arrows PNG](RAB8B_PROseq.arrows.png) · [flow PNG](RAB8B_PROseq.flow.png)
+`chr15:63,481,600-63,482,300` (hg19) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/RAB8B_PROseq.viewer.html)** · [arrows PNG](RAB8B_PROseq.arrows.png) · [flow PNG](RAB8B_PROseq.flow.png)
 
 ![RAB8B, PRO-seq: arrows](RAB8B_PROseq.arrows.png)
 
@@ -75,7 +75,7 @@ The same experiment: the peak moves about 50 bp downstream (to the right).
 
 The same experiment on the minus strand: downstream is to the left, and the peak moves about 100 bp.
 
-`chr17:17,139,800-17,140,700` (hg19) · **[Interactive page](FLCN_PROseq.viewer.html)** · [arrows PNG](FLCN_PROseq.arrows.png) · [flow PNG](FLCN_PROseq.flow.png)
+`chr17:17,139,800-17,140,700` (hg19) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/FLCN_PROseq.viewer.html)** · [arrows PNG](FLCN_PROseq.arrows.png) · [flow PNG](FLCN_PROseq.flow.png)
 
 ![FLCN, PRO-seq: arrows](FLCN_PROseq.arrows.png)
 
@@ -87,7 +87,7 @@ The same experiment on the minus strand: downstream is to the left, and the peak
 
 Human HCT116 cells after CPSF73 degradation: transcription continues past the gene end, while the total signal in the window stays the same (1.03 times).
 
-`chr5:113,500,000-113,800,000` (hg38) · **[Interactive page](YTHDC2_nuclearRNA.viewer.html)** · [arrows PNG](YTHDC2_nuclearRNA.arrows.png) · [flow PNG](YTHDC2_nuclearRNA.flow.png)
+`chr5:113,500,000-113,800,000` (hg38) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/YTHDC2_nuclearRNA.viewer.html)** · [arrows PNG](YTHDC2_nuclearRNA.arrows.png) · [flow PNG](YTHDC2_nuclearRNA.flow.png)
 
 ![YTHDC2, nuclear RNA: arrows](YTHDC2_nuclearRNA.arrows.png)
 
@@ -99,7 +99,7 @@ Human HCT116 cells after CPSF73 degradation: transcription continues past the ge
 
 Human glioma line DIPGXIII with the H3K27M mutation, compared with the same line after removing it: H3K27me3 is confined to its core.
 
-`chr9:126,720,000-126,840,000` (hg19) · **[Interactive page](LHX2_H3K27me3.viewer.html)** · [arrows PNG](LHX2_H3K27me3.arrows.png) · [flow PNG](LHX2_H3K27me3.flow.png)
+`chr9:126,720,000-126,840,000` (hg19) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/LHX2_H3K27me3.viewer.html)** · [arrows PNG](LHX2_H3K27me3.arrows.png) · [flow PNG](LHX2_H3K27me3.flow.png)
 
 ![LHX2, H3K27me3: arrows](LHX2_H3K27me3.arrows.png)
 
@@ -111,7 +111,7 @@ Human glioma line DIPGXIII with the H3K27M mutation, compared with the same line
 
 Human MCF7 cells treated with a KDM5 inhibitor: H3K4me3 spreads and rises.
 
-`chr20:45,970,000-46,000,000` (hg19) · **[Interactive page](ZMYND8_H3K4me3.viewer.html)** · [arrows PNG](ZMYND8_H3K4me3.arrows.png) · [flow PNG](ZMYND8_H3K4me3.flow.png)
+`chr20:45,970,000-46,000,000` (hg19) · **[Open interactive page](https://forrest1988.github.io/signalvelocity/examples/ZMYND8_H3K4me3.viewer.html)** · [arrows PNG](ZMYND8_H3K4me3.arrows.png) · [flow PNG](ZMYND8_H3K4me3.flow.png)
 
 ![ZMYND8, H3K4me3: arrows](ZMYND8_H3K4me3.arrows.png)
 
